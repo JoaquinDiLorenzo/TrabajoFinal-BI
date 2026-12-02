@@ -1,0 +1,18 @@
+# Datos de origen: pesados y no versionados (ver data/raw/README.md)
+data/raw/*
+!data/raw/README.md
+
+# Configuración local con contraseñas
+.env
+
+# Logs del ETL
+logs/
+*.log
+
+# Archivos de sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.bak
+*~

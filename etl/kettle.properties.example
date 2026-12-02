@@ -1,0 +1,12 @@
+# Copiar estas líneas en kettle.properties (no se versiona, es de cada máquina):
+#   Mac:     /Users/<usuario>/.kettle/kettle.properties
+#   Windows: C:\Users\<usuario>\.kettle\kettle.properties
+# En Windows, TABI_HOME va con barras normales: C:/Users/<usuario>/.../TrabajoFinal-BI
+# Reiniciar Spoon después de editar.
+
+TABI_HOME=/ruta/absoluta/al/repo
+DW_HOST=localhost
+DW_PORT=5432
+DW_DB=tabi
+DW_USER=tabi
+DW_PASSWORD=tabi

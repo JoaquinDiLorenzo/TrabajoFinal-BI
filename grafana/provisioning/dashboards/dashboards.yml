@@ -1,0 +1,12 @@
+# Carga los tableros guardados como JSON en grafana/dashboards/ (Fase 8).
+# allowUiUpdates permite editarlos en la interfaz; para que el cambio persista hay que exportar el JSON al repo.
+apiVersion: 1
+
+providers:
+  - name: observatorio
+    folder: Observatorio
+    type: file
+    allowUiUpdates: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards

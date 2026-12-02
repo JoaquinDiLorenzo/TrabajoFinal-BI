@@ -1,0 +1,13 @@
+# Mac y Windows en el mismo repo: fijar finales de línea
+* text=auto
+*.sh  text eol=lf
+*.bat text eol=crlf
+*.sql text eol=lf
+*.ktr text eol=lf
+*.kjb text eol=lf
+*.yml text eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+*.dbf binary
+*.pdf binary
+*.png binary
