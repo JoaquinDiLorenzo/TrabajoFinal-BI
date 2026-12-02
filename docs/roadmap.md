@@ -2,11 +2,7 @@
 
 Grupo 10 · versión del 2/12/2026 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
 
-El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12.
-
-> **Estado al 2/12/2026:** fases 0 y 1 cerradas. Próxima: Fase 2 (archivos de referencia y DDL).
-
-Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
+El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12. Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
 ## Cómo usar este roadmap con un agente de IA
 
@@ -134,7 +130,7 @@ gantt
   axisFormat %d/%m
   section Base
   Fase 0 Decisiones            :done, f0, 2026-12-01, 1d
-  Fase 1 Entorno local         :done, f1, 2026-12-01, 2d
+  Fase 1 Entorno local         :f1, 2026-12-01, 2d
   Fase 2 Referencias y DDL     :f2, 2026-12-02, 1d
   section ETL con PDI
   Fase 3 Staging               :f3, 2026-12-02, 2d
@@ -187,7 +183,7 @@ Las dependencias que no se pueden saltear: el DDL (Fase 2) antes de cualquier tr
 
 **Hecho cuando:** las tres tablas están confirmadas o corregidas y anotadas en `docs/decisiones.md` (Fase 1).
 
-## Fase 1 — Entorno local (cerrada el 2/12)
+## Fase 1 — Entorno local (martes 1/12 y miércoles 2/12, 2 a 3 horas)
 
 Al terminar esta fase, cualquiera de los tres puede clonar el repo, levantar PostgreSQL y Grafana con un comando y conectarse desde Spoon.
 
@@ -195,7 +191,7 @@ Al terminar esta fase, cualquiera de los tres puede clonar el repo, levantar Pos
 
 - Docker Desktop (Mac y Windows). En Windows, con el backend WSL 2.
 - Git.
-- PDI (ya instalado). Verificar que Spoon abre. En Mac se abre con Java 17 forzado (`PENTAHO_JAVA_HOME`): ver [`SETUP.md`](../SETUP.md), paso 5.
+- PDI (ya instalado). Verificar que Spoon abre y que Java es la versión que pide esa versión de PDI (PDI 9.x usa Java 11).
 - Opcional: DBeaver o pgAdmin para mirar la base, y VS Code.
 
 **1.2 \[AGENTE\] Crear la estructura del repo** que figura en la sección "Arquitectura y estructura del repositorio":
@@ -253,13 +249,11 @@ En Windows, la ruta de `TABI_HOME` va con barras normales (`C:/Users/.../tabi-ob
 
 **Hecho cuando:**
 
-- [x] `docker compose ps` muestra `postgres` y `grafana` corriendo.
-- [x] Grafana abre y la fuente `tabi-dw` da OK.
-- [x] Spoon conecta a `dw` con el botón Test.
-- [x] Los cuatro `.dbf` están en `data/raw/` y Git no los muestra en `git status`.
-- [x] Commit: `fase 1: entorno local`.
-
-**Resultado (2/12):** todas las pruebas pasaron en la Mac de Joaquín. Además de lo planeado, se agregó [`SETUP.md`](../SETUP.md) con la guía de instalación probada, incluidos los problemas encontrados y su solución.
+- [ ] `docker compose ps` muestra `postgres` y `grafana` corriendo.
+- [ ] Grafana abre y la fuente `tabi-dw` da OK.
+- [ ] Spoon conecta a `dw` con el botón Test.
+- [ ] Los cuatro `.dbf` están en `data/raw/` y Git no los muestra en `git status`.
+- [ ] Commit: `fase 1: entorno local`.
 
 ## Fase 2 — Archivos de referencia y DDL (miércoles 2/12, 3 horas)
 

@@ -1,0 +1,9 @@
+codigo,grupo,edad_min,edad_max,gran_grupo,orden
+0A3,0 a 3 años,0,3,Niñez y adolescencia (0 a 17),1
+4A5,4 a 5 años,4,5,Niñez y adolescencia (0 a 17),2
+6A12,6 a 12 años,6,12,Niñez y adolescencia (0 a 17),3
+13A17,13 a 17 años,13,17,Niñez y adolescencia (0 a 17),4
+18A29,18 a 29 años,18,29,Jóvenes (18 a 29),5
+30A54,30 a 54 años,30,54,Adultos (30 a 54),6
+55A69,55 a 69 años,55,69,Mayores (55 y más),7
+70A,70 años y más,70,,Mayores (55 y más),8

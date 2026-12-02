@@ -1,0 +1,16 @@
+codigo,nombre,dimension,sentido,en_indice,numerador,denominador,descripcion
+VIV_HACINAMIENTO,% hogares con hacinamiento,Vivienda,-1,Sí,hogares_hacinamiento,hogares_total,Hogares con hacinamiento (H_HACINAMI) sobre el total de hogares
+VIV_SIN_AGUA_RED,% hogares sin agua de red,Vivienda,-1,Sí,hogares_sin_agua_red,hogares_total,"Hogares sin agua de red pública (H_AGUA_RED, es una carencia) sobre el total de hogares"
+VIV_SIN_CLOACA,% hogares sin cloaca,Vivienda,-1,Sí,hogares_sin_cloaca,hogares_total,"Hogares sin desagüe a red cloacal (H_CLOACA, es una carencia) sobre el total de hogares"
+VIV_SIN_AGUA_VIVIENDA,% hogares sin agua dentro de la vivienda,Vivienda,-1,No,hogares_sin_agua_vivienda,hogares_total,"Opcional. Hogares sin agua dentro de la vivienda (H_AGUA_VIV, es una carencia)"
+VIV_SIN_DESCARGA,% hogares con inodoro sin descarga,Vivienda,-1,No,hogares_sin_descarga,hogares_total,"Opcional. Hogares con inodoro sin descarga de agua (H_CADENA, es una carencia)"
+EDU_SECUNDARIO,% de 18+ con secundario completo o más,Educación,1,Sí,pob18_secundario_completo,poblacion_18_mas,Población de 18 años y más con secundario completo o más (P18A_SECUN)
+EDU_UNIVERSITARIO,% de 18+ con universitario completo,Educación,1,Sí,pob18_universitario_completo,poblacion_18_mas,Población de 18 años y más con universitario completo (P18A_UNIVE)
+EDU_SIN_INSTRUCCION,% de 18+ sin instrucción,Educación,-1,Sí,pob18_sin_instruccion,poblacion_18_mas,Población de 18 años y más sin instrucción (P18A_SIN_I)
+EDU_ASISTENCIA_13_17,% de 13 a 17 que asiste a la escuela,Educación,1,Sí,pob13_17_asiste,poblacion_13_17,Población de 13 a 17 años que asiste a un establecimiento educativo (P1317_ASIS)
+EDU_COMPUTADORA,% hogares con computadora,Educación,1,Sí,hogares_con_computadora,hogares_total,Hogares con computadora (H_COMPUTAD)
+TRA_EMPLEO,Tasa de empleo,Trabajo,1,Sí,ocupados,pob_14_mas,Ocupados sobre población de 14 años y más
+TRA_SIN_COBERTURA,% población sin cobertura de salud,Trabajo,-1,Sí,pob_sin_cobertura,poblacion_total,"Población sin obra social, prepaga ni plan estatal (P_COBERT_2); se usa como indicador de informalidad"
+TRA_DESOCUPACION,Tasa de desocupación,Trabajo,-1,No,desocupados,activos,Fuera del índice (decisión D2): se documenta como hallazgo
+CTX_NBI,% hogares con NBI,Contexto,-1,No,hogares_nbi,hogares_total,Fuera del índice (decisión D1): contexto para las preguntas 3 y 4 y la ficha
+CTX_70_MAS,% población de 70 años y más,Contexto,0,No,poblacion_70_mas,poblacion_total,Contexto para la pregunta 5. Sentido 0: ni bueno ni malo

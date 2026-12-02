@@ -1,0 +1,5 @@
+perfil,descripcion,peso_vivienda,peso_educacion,peso_trabajo,orden
+Equilibrado,Las tres dimensiones pesan lo mismo,0.3333,0.3333,0.3334,1
+Social,Pone el foco en las condiciones materiales y las carencias,0.50,0.30,0.20,2
+Laboral,Pone el foco en el mercado de trabajo,0.20,0.30,0.50,3
+Capital humano,Pone el foco en la educación,0.20,0.50,0.30,4
