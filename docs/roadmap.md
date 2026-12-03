@@ -1,6 +1,6 @@
 # Roadmap de implementación — Observatorio de Perfiles Territoriales
 
-Grupo 10 · versión del 2/12/2026 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
+Grupo 10 · versión del 2/12/2026, con la corrección de SCD de la Práctica 4 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12. Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -44,6 +44,7 @@ Un Data Warehouse en PostgreSQL, cargado con PDI, que integra tres tablas del Ce
 | D2: Desocupación | Fuera del índice. Se documenta como hallazgo | Se correlaciona poco con el resto y es más alta en zonas urbanas educadas |
 | D3: Sexo | Tabla de hechos de estructura poblacional (departamento × sexo × grupo de edad) | Permite pirámides por departamento |
 | D4: Normalización | Puntaje z sin ponderar por población: cada departamento cuenta igual | Si no, el conurbano domina la media |
+| D5: Carga de dimensiones | SCD Tipo 2 con el paso *Dimension lookup/update* (Búsqueda/Actualización en dimensión). Las dimensiones no se borran entre corridas; solo se vacían los hechos. Los hechos buscan las claves con el mismo paso en modo solo lectura, por fecha del hecho | Corrección de la cátedra en la Práctica 4: cargar dimensiones con Table output sobre una clave autoincremental las renumera en cada corrida y no permite manejar SCD |
 
 **Las 6 preguntas, ajustadas a los datos disponibles:**
 
@@ -68,11 +69,11 @@ flowchart TB
   end
   subgraph P["PDI: etl/main.kjb ejecuta todo en este orden"]
     direction LR
-    P1["Crear tablas<br/>00 a 02.sql"] --> P2["Staging<br/>5 .ktr"] --> P3["Dimensiones<br/>3 .ktr"] --> P4["Hechos<br/>3 .ktr"] --> P5["Vistas y control<br/>03, 04, 99.sql"]
+    P1["Crear tablas y vaciar hechos<br/>00 a 02b.sql"] --> P2["Staging<br/>5 .ktr"] --> P3["Dimensiones<br/>3 .ktr"] --> P4["Hechos<br/>3 .ktr"] --> P5["Vistas y control<br/>03, 04, 99.sql"]
   end
   subgraph DB["PostgreSQL 16 (contenedor Docker)"]
     direction LR
-    STG["stg<br/>datos crudos por radio"] --> DW["dw<br/>6 dimensiones, 3 hechos"] --> MART["mart<br/>vistas del índice y las 6 preguntas"]
+    STG["stg<br/>datos crudos por radio"] --> DW["dw<br/>6 dimensiones (SCD 2), 3 hechos"] --> MART["mart<br/>vistas del índice y las 6 preguntas"]
   end
   subgraph G["Grafana 11 (contenedor Docker)"]
     direction LR
@@ -104,7 +105,7 @@ tabi-observatorio/
 ├── data/
 │   ├── raw/              no se versiona: los 4 .dbf
 │   └── ref/              6 CSV de referencia
-├── sql/                  00_schemas … 04_mart_preguntas, 99_validaciones
+├── sql/                  00_schemas … 02b_vaciar_hechos, 03 y 04 (mart), 90_reset_dw (manual), 99_validaciones
 ├── etl/
 │   ├── main.kjb
 │   ├── jobs/             carga_staging, carga_dimensiones, carga_hechos
@@ -259,7 +260,14 @@ En Windows, la ruta de `TABI_HOME` va con barras normales (`C:/Users/.../tabi-ob
 
 Al terminar esta fase existen las tablas vacías de los esquemas `stg` (staging) y `dw` (estrellas), y los CSV que alimentan las dimensiones chicas. Es todo trabajo de agente: no hace falta Spoon.
 
-**Estrategia de carga:** recarga completa en cada corrida (se borra y se vuelve a cargar todo). Los datos del censo son estáticos, así que no hace falta carga incremental. Las dimensiones son SCD tipo 1 por la misma razón, y conviene decirlo así en la presentación.
+**Estrategia de carga (corregida según la devolución de la Práctica 4):**
+
+- **Staging (`stg`):** se borra y se recarga completo en cada corrida. Es zona de trabajo, no guarda historia.
+- **Dimensiones (`dw.dim_*`):** **no se borran nunca entre corridas.** Son SCD Tipo 2 y las carga el paso *Dimension lookup/update* de PDI: si un atributo cambia, cierra la versión vigente (`fecha_hasta`) y crea una nueva (`version + 1`); si no cambió, no inserta nada. Las claves subrogadas no se renumeran. La excepción es `dim_tiempo`, que es generada y estática (Insert/Update).
+- **Hechos (`dw.fact_*`):** se vacían (`02b_vaciar_hechos.sql`) y se recargan completos en cada corrida, buscando las claves de las dimensiones por la fecha del hecho.
+- **Vistas (`mart`):** se recrean en cada corrida; no tienen datos propios.
+
+Por qué Tipo 2 si el censo es estático: es lo que pide la cátedra, y además los departamentos sí cambian (Chascomús y Lezama, Río Grande y Tolhuin son divisiones reales). En la demo se puede mostrar cambiando un peso en `perfiles.csv` y viendo aparecer la versión 2 del perfil.
 
 **2.1 \[AGENTE\] Archivos de referencia en `data/ref/`** (se versionan; el contenido exacto de los dos primeros está en el Anexo B):
 
@@ -284,16 +292,23 @@ Todos en UTF-8, separados por coma, con encabezado. En `indicadores.csv`, `en_in
 - `stg.proyeccion_depto_anio`: `cod_depto_2010`, `departamento`, `provincia`, `anio`, `poblacion` (PK `cod_depto_2010, anio`). Formato largo: una fila por departamento y año.
 - `stg.ref_equivalencias` y `stg.ref_regiones`: copias de los dos CSV, para poder usarlos en joins SQL.
 
-**2.4 \[AGENTE\] `sql/02_dw.sql`:** borra y crea los esquemas `dw` y `mart` (con `DROP SCHEMA … CASCADE`, así las vistas viejas no bloquean nada), crea las tablas de abajo con sus claves foráneas e índices, y da `USAGE` y `SELECT` a `grafana_ro` sobre `dw` y `mart` (incluidos `ALTER DEFAULT PRIVILEGES` para las vistas que se crean después).
+**2.4 \[AGENTE\] `sql/02_dw.sql`:** es idempotente y **no borra `dw`**: crea el esquema y las tablas solo si no existen (`CREATE … IF NOT EXISTS`), inserta la fila 0 de cada dimensión solo si falta (`ON CONFLICT DO NOTHING`) y acomoda las secuencias. El esquema `mart` sí se borra y se recrea (`DROP SCHEMA … CASCADE`), porque solo tiene vistas. Al final da `USAGE` y `SELECT` a `grafana_ro` sobre `dw` y `mart` (incluidos `ALTER DEFAULT PRIVILEGES` para las vistas que se crean después).
 
-Dimensiones (todas con clave subrogada entera y una fila 0 "Desconocido" insertada por el propio script):
+Dos scripts más:
 
-- `dw.dim_departamento`: `departamento_key` (identity, `GENERATED BY DEFAULT` para poder insertar la fila 0), `cod_depto` (natural, código 2022, único), `departamento`, `cod_provincia`, `provincia`, `region`, `cod_depto_2010`, `tipo_cambio_codigo` (Sin cambio, Recodificación CABA, División, Recodificación), `crecimiento_heredado` (Sí/No), `latitud`, `longitud`, `superficie_km2`, `cantidad_radios`, `rango_poblacion` (Menos de 10 mil, 10 a 50 mil, 50 a 200 mil, Más de 200 mil).
+- `sql/02b_vaciar_hechos.sql`: `TRUNCATE` de las tres tablas de hechos. Lo corre `main.kjb` en cada carga.
+- `sql/90_reset_dw.sql`: borra `dw` y `mart` completos. **No** está en el job: se usa a mano solo cuando cambia el DDL o para empezar de cero (se pierde la historia de las dimensiones).
+
+**Columnas SCD Tipo 2** en todas las dimensiones salvo `dim_tiempo`: `version` (integer, 1 por defecto), `fecha_desde` (timestamp, `1900-01-01` por defecto) y `fecha_hasta` (timestamp, `9999-12-31` por defecto = versión vigente). La clave subrogada es `serial` y la unicidad es **clave natural + `fecha_desde`** (no la clave natural sola, porque puede haber varias versiones).
+
+Dimensiones (todas con clave subrogada entera y una fila 0 "Desconocido" insertada por el propio script; todas menos `dim_tiempo` llevan además `version`, `fecha_desde` y `fecha_hasta`):
+
+- `dw.dim_departamento`: `departamento_key` (`serial`), `cod_depto` (natural, código 2022; único junto con `fecha_desde`), `departamento`, `cod_provincia`, `provincia`, `region`, `cod_depto_2010`, `tipo_cambio_codigo` (Sin cambio, Recodificación CABA, División, Recodificación), `crecimiento_heredado` (Sí/No), `latitud`, `longitud`, `superficie_km2`, `cantidad_radios`, `rango_poblacion` (Menos de 10 mil, 10 a 50 mil, 50 a 200 mil, Más de 200 mil).
 - `dw.dim_tiempo`: `tiempo_key` (= el año, sin subrogada, como recomienda Kimball para fechas), `anio`, `es_anio_censal` (Sí/No), `quinquenio` (2010-2014, 2015-2019, 2020-2024, 2025-2029).
 - `dw.dim_sexo`: `sexo_key`, `codigo`, `sexo`.
 - `dw.dim_grupo_edad`: `grupo_edad_key`, `codigo`, `grupo` (texto legible: "0 a 3 años"), `edad_min`, `edad_max`, `gran_grupo`, `orden`.
-- `dw.dim_indicador`: `indicador_key`, `codigo` (único), `nombre`, `dimension`, `sentido`, `en_indice`, `numerador`, `denominador`, `descripcion`.
-- `dw.dim_perfil_ponderacion`: `perfil_key`, `perfil` (único), `descripcion`, `peso_vivienda`, `peso_educacion`, `peso_trabajo`, `orden`, con un `CHECK` de que los tres pesos suman 1 (tolerancia 0,001).
+- `dw.dim_indicador`: `indicador_key`, `codigo` (natural), `nombre`, `dimension`, `sentido`, `en_indice`, `numerador`, `denominador`, `descripcion`.
+- `dw.dim_perfil_ponderacion`: `perfil_key`, `perfil` (natural), `descripcion`, `peso_vivienda`, `peso_educacion`, `peso_trabajo`, `orden`, con un `CHECK` de que los tres pesos suman 1 (tolerancia 0,001).
 
 Hechos (solo conteos aditivos; ningún porcentaje se guarda, todos se calculan en `mart`):
 
@@ -305,7 +320,7 @@ Hechos (solo conteos aditivos; ningún porcentaje se guarda, todos se calculan e
 
 **Hecho cuando:**
 
-- [ ] Los tres scripts corren dos veces seguidas sin error (son idempotentes).
+- [ ] Los scripts 00, 01, 02 y 02b corren dos veces seguidas sin error (son idempotentes) y la segunda vez no borran nada de `dw`.
 - [ ] Existen 6 tablas en `stg`, 9 en `dw`, y cada dimensión tiene solo su fila 0.
 - [ ] `grafana_ro` puede hacer `SELECT` sobre `dw.dim_departamento` y no puede hacer `INSERT`.
 - [ ] Los 6 CSV están en `data/ref/` y abren bien en una planilla.
@@ -359,7 +374,21 @@ Todas las transformaciones de staging van en `etl/transformations/stg/`. Las rut
 
 Al terminar esta fase las seis dimensiones están cargadas. Las tablas de hechos las necesitan porque buscan sus claves subrogadas en ellas. Las transformaciones van en `etl/transformations/dw/`.
 
-**Regla para todas las Table output de dimensiones y hechos:** no tildar "Truncate table". El script `02_dw.sql` recrea las tablas en cada corrida y deja la fila 0 "Desconocido"; si PDI trunca, la borra. Tampoco se mapea la columna `*_key`, porque la genera la base (identity). La excepción es `dim_tiempo`, cuya clave es el año.
+**Regla para todas las dimensiones (corrección de la Práctica 4).** Las dimensiones **no se cargan con Table output**. Se cargan con el paso **Dimension lookup/update** (en castellano, "Búsqueda/Actualización en dimensión"; carpeta *Data Warehouse*), como en `sample_etl` y en la Práctica 4 corregida. Así las claves no se renumeran y cada dimensión guarda historia (SCD Tipo 2). La única excepción es `dim_tiempo` (4.1), que es generada y estática.
+
+Configuración común del paso:
+
+- Connection `dw`, Target schema `dw`, Target table: la dimensión. **Tildar "Update the dimension?"** ("¿Actualizar la dimensión?"). Commit size 1000.
+- Pestaña **Keys:** la clave natural del flujo contra la misma columna de la tabla (`cod_depto`, `codigo` o `perfil`).
+- **Technical key field:** la clave subrogada (`departamento_key`, `sexo_key`, `grupo_edad_key`, `indicador_key`, `perfil_key`). **Creation of technical key:** *Use auto increment field*.
+- **Version field:** `version`. **Stream Datefield:** `fecha_carga`. **Date range start field:** `fecha_desde`. **Table daterange end:** `fecha_hasta`. Min year 1900, max year 9999.
+- Pestaña **Fields:** todos los atributos, cada uno con *Type of dimension update* = **Insert** (Tipo 2: si cambia, cierra la versión vigente y crea otra).
+- Antes del paso va un **Get System Info** que agrega `fecha_carga` con el tipo *system date (fixed)*, igual que en la Práctica 4.
+
+Dos cuidados:
+
+- **No truncar** ninguna dimensión. La fila 0 "Desconocido" ya la crea `02_dw.sql`; PDI la encuentra y no la duplica.
+- El paso compara cada valor del flujo con el de la versión vigente. Si un número llega con otro tipo o con más decimales que la columna (por ejemplo, una latitud sin redondear), lo toma como un cambio y **crea una versión nueva en cada corrida**. Por eso el SQL de 4.3 redondea a los decimales de la columna y los pesos de 4.2 se leen como BigNumber. La prueba de "Hecho cuando" lo detecta.
 
 **4.1 \[MANUAL + AGENTE\] `dim_tiempo.ktr`** — genera los años sin leer ningún archivo:
 
@@ -367,70 +396,82 @@ Al terminar esta fase las seis dimensiones están cargadas. Las tablas de hechos
 2. **Add sequence:** campo `anio`, empieza en 2010 y suma 1.
 3. **Modified JavaScript value** (el paso de scripting visto en clase): `es_anio_censal = (anio == 2010 || anio == 2022) ? "Sí" : "No";` y `quinquenio`, que se arma con el primer año del quinquenio (2010-2014, 2015-2019, 2020-2024, 2025-2029).
 4. **Select values:** duplicar `anio` como `tiempo_key`.
-5. **Table output** a `dw.dim_tiempo`.
+5. **Insert / Update** a `dw.dim_tiempo` (igual que `dim_fecha` en la Práctica 4): clave `tiempo_key` = `tiempo_key`; en los campos a actualizar, `anio`, `es_anio_censal` y `quinquenio`. Así la segunda corrida no duplica ni falla.
 
-**4.2 \[MANUAL + AGENTE\] `dims_referencia.ktr`** — cuatro flujos independientes, cada uno **CSV file input** → **Table output**:
+**4.2 \[MANUAL + AGENTE\] `dims_referencia.ktr`** — cuatro flujos independientes, cada uno **CSV file input** → **Get System Info** (`fecha_carga`) → **Dimension lookup/update** (configuración común de arriba):
 
-- `sexos.csv` → `dw.dim_sexo`
-- `grupos_edad.csv` → `dw.dim_grupo_edad`
-- `indicadores.csv` → `dw.dim_indicador` (`sentido` como Integer)
-- `perfiles.csv` → `dw.dim_perfil_ponderacion` (los pesos como Number con separador decimal punto)
+| CSV | Dimensión | Clave natural | Tipos en el CSV file input |
+| --- | --- | --- | --- |
+| `sexos.csv` | `dw.dim_sexo` | `codigo` | todo String |
+| `grupos_edad.csv` | `dw.dim_grupo_edad` | `codigo` | `edad_min`, `edad_max` y `orden` Integer |
+| `indicadores.csv` | `dw.dim_indicador` | `codigo` | `sentido` Integer |
+| `perfiles.csv` | `dw.dim_perfil_ponderacion` | `perfil` | pesos **BigNumber** (precisión 5, 4 decimales, separador decimal punto); `orden` Integer |
 
 **4.3 \[MANUAL + AGENTE\] `dim_departamento.ktr`** — la dimensión central, la que comparten las dos estrellas:
 
 1. **Table input** (conexión `dw`). Agrega los radios a departamento y cruza con las referencias. El agente escribe y prueba el SQL antes de pegarlo:
    - Desde `stg.personas_radio`, agrupar por `cod_depto`: nombre, provincia, `COUNT(*)` como `cantidad_radios`, `SUM(p_total)` como `pob`, `SUM(superficie_km2)`.
    - Latitud y longitud **ponderadas por población**: `SUM(latitud * p_total) / NULLIF(SUM(p_total), 0)`. Así el punto cae donde vive la gente y no en el centro geográfico de un departamento enorme.
+   - **Redondear a los decimales de la columna** para que *Dimension lookup/update* no vea cambios falsos: `ROUND(…, 7)` en latitud y longitud, `ROUND(SUM(superficie_km2), 6)` en la superficie.
    - `LEFT JOIN stg.ref_equivalencias` por `cod_depto_2022`, con `COALESCE(e.cod_depto_2010, cod_depto)` y `COALESCE(e.tipo_cambio, 'Sin cambio')`.
    - `LEFT JOIN stg.ref_regiones` por `cod_provincia`.
 2. **Value mapper:** `tipo_cambio_codigo` → `crecimiento_heredado` ("División" → "Sí", por defecto "No").
 3. **Number range:** `pob` → `rango_poblacion` (menos de 10.000, 10.000 a 50.000, 50.000 a 200.000, más de 200.000).
 4. **If field value is null:** `region` vacía → "Desconocido".
 5. **Select values:** quitar `pob` y dejar los nombres de columna de la tabla.
-6. **Table output** a `dw.dim_departamento`.
+6. **Get System Info:** `fecha_carga`, tipo *system date (fixed)*.
+7. **Dimension lookup/update** a `dw.dim_departamento`: clave natural `cod_depto`; en *Fields*, todos los demás atributos con *Insert*.
 
 **4.4 \[MANUAL\] Job `etl/jobs/carga_dimensiones.kjb`:** Start → `dim_tiempo` → `dims_referencia` → `dim_departamento` → Success, con saltos de error a "Abort job".
 
 **Hecho cuando:**
 
-- [ ] `dw.dim_departamento` tiene 528 filas (527 más la fila 0) y `cod_depto` no se repite.
+- [ ] Después de la primera carga, `dw.dim_departamento` tiene 528 filas (527 más la fila 0), todas con `version` = 1, y ningún `cod_depto` tiene más de una versión vigente (`fecha_hasta` = 9999-12-31).
+- [ ] **Prueba de estabilidad:** al correr `carga_dimensiones.kjb` una segunda vez, ninguna dimensión cambia su cantidad de filas, no aparece ninguna `version` 2 y las claves siguen siendo las mismas.
+- [ ] **Prueba de SCD Tipo 2:** cambiar un peso en `perfiles.csv` (por ejemplo, Social a 0.45 / 0.35 / 0.20) y correr `dims_referencia.ktr`. El perfil Social tiene que quedar con la versión 1 cerrada (`fecha_hasta` = fecha de la corrida) y una versión 2 vigente con los pesos nuevos. Después se vuelve el CSV a como estaba y, para dejar la base limpia, se corre `90_reset_dw.sql` y la carga completa.
 - [ ] 20 departamentos tienen `tipo_cambio_codigo` distinto de "Sin cambio" y 4 tienen `crecimiento_heredado` = "Sí" (Chascomús, Lezama, Río Grande, Tolhuin).
 - [ ] Ningún departamento real tiene región "Desconocido" ni latitud nula, y todas las latitudes están entre −56 y −21.
 - [ ] `dw.dim_tiempo` tiene 16 años y solo 2010 y 2022 tienen `es_anio_censal` = "Sí".
-- [ ] `dw.dim_perfil_ponderacion` tiene 4 perfiles más la fila 0 y el `CHECK` de pesos no falló.
+- [ ] `dw.dim_perfil_ponderacion` tiene 4 perfiles vigentes más la fila 0 y el `CHECK` de pesos no falló.
 - [ ] Commit: `fase 4: dimensiones`.
 
 ## Fase 5 — PDI: hechos y job principal (viernes 4/12, 4 a 5 horas)
 
 Al terminar esta fase, un solo comando carga el Data Warehouse completo desde cero: `main.kjb`. Las tres tablas de hechos se cargan **en este orden obligatorio**, porque la de proyecciones usa la población del censo para repartir los departamentos divididos.
 
-En todas las búsquedas de claves ("Database lookup") se pone **valor por defecto 0**. Si un código no aparece, la fila apunta a "Desconocido" en vez de quedar con clave nula (regla de Kimball), y la Fase 7 lo detecta.
+**Búsqueda de claves (corrección de la Práctica 4).** Las claves de departamento, sexo y grupo de edad se buscan con **Dimension lookup/update en modo solo lectura**: la misma configuración de la Fase 4, pero **sin tildar "Update the dimension?"**. Se le da la clave natural y, como **Stream Datefield**, la **fecha del hecho**, así devuelve la versión que estaba vigente en esa fecha. Si no encuentra ninguna, devuelve 0 ("Desconocido") en vez de dejar la clave nula (regla de Kimball), y la Fase 7 lo detecta.
+
+Fechas del hecho: para el Censo 2022, `DATE '2022-05-18'` (día del censo); para las proyecciones, `make_date(anio, 7, 1)` (el INDEC proyecta la población al 1° de julio de cada año). `dim_tiempo` no tiene versiones: se busca con **Database lookup** y valor por defecto 0.
 
 **5.1 \[MANUAL + AGENTE\] `fact_censo_depto.ktr`:**
 
-1. **Table input.** El agente escribe el SQL: tres CTE que agregan por `cod_depto` cada tabla de staging (personas, hogares, empleo) y después se unen por `cod_depto`. **Agregar primero y unir después**, no unir radio por radio. Acá se aplica el diccionario. Por ejemplo, `SUM(h_agua_red) AS hogares_sin_agua_red`, `SUM(h_cadena) AS hogares_sin_descarga`, `SUM(p_cobert_2) AS pob_sin_cobertura`, `SUM(total_pobl) AS pob_14_mas`. Agregar `2022 AS anio`.
-2. **Database lookup** en `dw.dim_departamento`: `cod_depto` → `departamento_key`, valor por defecto 0.
+1. **Table input.** El agente escribe el SQL: tres CTE que agregan por `cod_depto` cada tabla de staging (personas, hogares, empleo) y después se unen por `cod_depto`. **Agregar primero y unir después**, no unir radio por radio. Acá se aplica el diccionario. Por ejemplo, `SUM(h_agua_red) AS hogares_sin_agua_red`, `SUM(h_cadena) AS hogares_sin_descarga`, `SUM(p_cobert_2) AS pob_sin_cobertura`, `SUM(total_pobl) AS pob_14_mas`. Agregar `2022 AS anio` y `DATE '2022-05-18' AS fecha_hecho`.
+2. **Dimension lookup/update (solo lectura)** en `dw.dim_departamento`: clave `cod_depto`, Stream Datefield `fecha_hecho`, devuelve `departamento_key`.
 3. **Database lookup** en `dw.dim_tiempo`: `anio` → `tiempo_key`, valor por defecto 0.
-4. **Select values:** quitar `cod_depto` y `anio`.
+4. **Select values:** quitar `cod_depto`, `anio` y `fecha_hecho`.
 5. **Table output** a `dw.fact_censo_depto`.
 
 **5.2 \[MANUAL + AGENTE\] `fact_estructura_poblacion.ktr`:**
 
-1. **Table input:** suma por `cod_depto` de las 16 columnas `m_0a3` … `m_70a` y `v_0a3` … `v_70a` desde `stg.personas_radio`.
+1. **Table input:** suma por `cod_depto` de las 16 columnas `m_0a3` … `m_70a` y `v_0a3` … `v_70a` desde `stg.personas_radio`, más `DATE '2022-05-18' AS fecha_hecho`.
 2. **Row Normaliser:** Type field `clave`. Cada columna pasa a una fila: `m_0a3` con type `M|0A3`, …, `v_70a` con type `V|70A`. New field: `poblacion`.
 3. **Split fields:** `clave` por `|` en `sexo_cod` y `grupo_cod`.
-4. **Database lookup** × 3: departamento (`cod_depto`), sexo (`codigo` = `sexo_cod`) y grupo de edad (`codigo` = `grupo_cod`). Todos con valor por defecto 0.
+4. **Dimension lookup/update (solo lectura)** × 3, todos con Stream Datefield `fecha_hecho`: departamento (`cod_depto`), sexo (`codigo` = `sexo_cod`) y grupo de edad (`codigo` = `grupo_cod`).
 5. **Add constants:** `tiempo_key` = 2022.
-6. **Table output** a `dw.fact_estructura_poblacion`.
+6. **Select values:** quitar `cod_depto`, `sexo_cod`, `grupo_cod`, `clave` y `fecha_hecho`.
+7. **Table output** a `dw.fact_estructura_poblacion`.
 
 **5.3 \[MANUAL + AGENTE\] `fact_poblacion_depto.ktr`** — hechos asignados (*allocated facts*, capítulo 2 de Kimball):
 
 1. **Table input.** El SQL reparte la proyección de cada departamento 2010 entre sus "hijos" 2022, en proporción a la población que contó el Censo 2022:
-   - `factor_asignacion = poblacion_total / SUM(poblacion_total) OVER (PARTITION BY cod_depto_2010)`, tomando `poblacion_total` de `dw.fact_censo_depto` unida a `dw.dim_departamento`.
+   - `factor_asignacion = poblacion_total / SUM(poblacion_total) OVER (PARTITION BY cod_depto_2010)`, tomando `poblacion_total` de `dw.fact_censo_depto` unida a `dw.dim_departamento` **por `departamento_key`** (es la versión vigente en el censo, que trae `cod_depto` y `cod_depto_2010`).
    - Unir con `stg.proyeccion_depto_anio` por `cod_depto_2010` y calcular `poblacion_proyectada = poblacion * factor_asignacion`.
+   - Devolver `cod_depto`, `anio`, `make_date(anio, 7, 1) AS fecha_hecho`, `poblacion_proyectada` y `factor_asignacion`.
    - En los departamentos sin división el factor da 1. En Chascomús y Lezama, y en Río Grande y Tolhuin, suma 1 entre los dos.
-2. **Database lookup** en `dw.dim_tiempo`: `anio` → `tiempo_key`.
-3. **Table output** a `dw.fact_poblacion_depto`.
+2. **Dimension lookup/update (solo lectura)** en `dw.dim_departamento`: clave `cod_depto`, Stream Datefield `fecha_hecho`, devuelve `departamento_key`.
+3. **Database lookup** en `dw.dim_tiempo`: `anio` → `tiempo_key`, valor por defecto 0.
+4. **Select values:** quitar `cod_depto`, `anio` y `fecha_hecho`.
+5. **Table output** a `dw.fact_poblacion_depto`.
 
 Por qué se reparte en vez de copiar la proyección del padre a cada hijo: si se copia, el total del país cuenta dos veces a Chascomús y a Río Grande. Con el reparto, la tasa de crecimiento de cada hijo es igual a la del padre (lo que marca `crecimiento_heredado`) y los totales cierran.
 
@@ -439,7 +480,7 @@ Por qué se reparte en vez de copiar la proyección del padre a cada hijo: si se
 **5.5 \[MANUAL + AGENTE\] Job principal `etl/main.kjb`.** Es el único punto de entrada del ETL:
 
 1. Start.
-2. Tres entradas **SQL** (conexión `dw`, opción "SQL from file"): `${TABI_HOME}/sql/00_schemas.sql`, `01_staging.sql`, `02_dw.sql`.
+2. Cuatro entradas **SQL** (conexión `dw`, opción "SQL from file"): `${TABI_HOME}/sql/00_schemas.sql`, `01_staging.sql`, `02_dw.sql` (crea solo lo que falta) y `02b_vaciar_hechos.sql` (vacía **solo** los hechos; las dimensiones conservan su historia, como en la Práctica 4 corregida).
 3. Entrada **Job** → `carga_staging.kjb`.
 4. Entrada **Job** → `carga_dimensiones.kjb`.
 5. Entrada **Job** → `carga_hechos.kjb`.
@@ -457,7 +498,7 @@ Cada entrada tiene un salto de error a un único "Abort job". Opcional: en las p
 - [ ] `dw.fact_estructura_poblacion` tiene 8.432 filas (527 × 2 × 8) y su suma da 45.618.787.
 - [ ] `dw.fact_poblacion_depto` tiene 8.432 filas (527 × 16) y las sumas por año coinciden con el `.dbf` original: 2010 = 40.788.239, 2022 = 46.234.532, 2025 = 47.473.440 (diferencia menor a 1 por redondeo).
 - [ ] Ninguna tabla de hechos tiene filas con clave 0.
-- [ ] `scripts/run_etl` corre `main.kjb` de punta a punta desde una base vacía, dos veces seguidas, con los mismos resultados.
+- [ ] `scripts/run_etl` corre `main.kjb` de punta a punta desde una base vacía, dos veces seguidas, con los mismos resultados: los hechos dan los mismos totales y las dimensiones no suman filas ni versiones.
 - [ ] Commit: `fase 5: hechos y job principal`.
 
 ## Fase 6 — Capa mart: índice y preguntas en SQL (sábado 5/12, 5 a 6 horas)
@@ -465,6 +506,8 @@ Cada entrada tiene un salto de error a un único "Abort job". Opcional: en las p
 Al terminar esta fase, cada pregunta y cada panel de Grafana tiene una vista en el esquema `mart` que lo responde. Grafana solo lee vistas: no hay cálculos en los paneles. Es todo trabajo de agente, probado contra la base ya cargada.
 
 **Convenciones SQL** (las mismas de las clases de SQL avanzado): CTE con `WITH` y prefijo `_` (`_censo`, `_nbi`), funciones de ventana con `OVER (PARTITION BY … ORDER BY …)`, y un comentario al inicio de cada vista con la pregunta que responde. Todas las vistas excluyen la fila 0 (`departamento_key <> 0`) y empiezan con `CREATE OR REPLACE VIEW`.
+
+**Versiones de las dimensiones (SCD Tipo 2).** Cuando una vista llega a un departamento, sexo o grupo de edad **a través de la clave de un hecho**, ya obtiene la versión correcta (la vigente a la fecha del hecho), sin filtrar nada. Cuando lee una dimensión sola —`dim_indicador`, `dim_perfil_ponderacion` o la lista de departamentos— filtra la versión vigente con `fecha_hasta = '9999-12-31'`; si no, un perfil con dos versiones aparecería dos veces.
 
 **Cómo se calcula el índice.** Para el departamento *d*, el indicador *i* con signo *s* y la dimensión *D*:
 
@@ -529,7 +572,8 @@ Al terminar esta fase, el ETL se controla solo: si algún total no cierra, `main
 | Control | Esperado |
 | --- | --- |
 | Radios en cada tabla de staging del censo | 66.422 |
-| Departamentos reales en `dim_departamento` | 527 |
+| Departamentos reales vigentes en `dim_departamento` | 527 |
+| Claves naturales con más de una versión vigente (en cualquier dimensión) | 0 |
 | Población total en `fact_censo_depto` | 45.618.787 |
 | Hogares totales en `fact_censo_depto` | 15.932.302 |
 | Departamentos donde `activos = ocupados + desocupados` | 527 |
@@ -568,9 +612,9 @@ Al terminar esta fase hay cuatro tableros en la carpeta "Observatorio": los tres
 
 | Variable | Tipo | Consulta o valores |
 | --- | --- | --- |
-| `perfil` | Query, selección única | `SELECT perfil FROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 ORDER BY orden` |
-| `provincia` | Query, múltiple, con "All" | `SELECT DISTINCT provincia FROM dw.dim_departamento WHERE departamento_key <> 0 ORDER BY 1`. En los paneles: `provincia IN (${provincia:sqlstring})` |
-| `departamento` | Query, selección única, depende de `provincia` | `SELECT departamento AS __text, cod_depto AS __value FROM dw.dim_departamento WHERE provincia IN (${provincia:sqlstring}) ORDER BY 1` |
+| `perfil` | Query, selección única | `SELECT perfil FROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 AND fecha_hasta = '9999-12-31' ORDER BY orden` |
+| `provincia` | Query, múltiple, con "All" | `SELECT DISTINCT provincia FROM dw.dim_departamento WHERE departamento_key <> 0 AND fecha_hasta = '9999-12-31' ORDER BY 1`. En los paneles: `provincia IN (${provincia:sqlstring})` |
+| `departamento` | Query, selección única, depende de `provincia` | `SELECT departamento AS __text, cod_depto AS __value FROM dw.dim_departamento WHERE provincia IN (${provincia:sqlstring}) AND fecha_hasta = '9999-12-31' ORDER BY 1` |
 
 **8.3 \[MANUAL + AGENTE\] Tablero 1: Índice de condiciones de vida.**
 
@@ -629,8 +673,8 @@ Al terminar esta fase está la presentación de 20 a 25 minutos, un video demo d
 | --- | --- | --- |
 | Gancho | 2 | Dos departamentos del mismo país en los extremos del ranking |
 | Pregunta y datos | 3 | Objetivo, las 6 preguntas, fuentes INDEC, y por qué se reemplazó la API |
-| Modelo dimensional | 4 | Las dos estrellas, sus granos, la dimensión conformada, una bus matrix chica y las decisiones de Kimball usadas (claves subrogadas, fila Desconocido, hechos asignados, drill-across) |
-| ETL con PDI | 4 | El job `main.kjb`, staging, la tabla de equivalencias de códigos y los controles de calidad |
+| Modelo dimensional | 4 | Las dos estrellas, sus granos, la dimensión conformada, una bus matrix chica y las decisiones de Kimball usadas (claves subrogadas, SCD Tipo 2 con Dimension lookup/update, fila Desconocido, búsqueda de claves por vigencia, hechos asignados, drill-across) |
+| ETL con PDI | 4 | El job `main.kjb`, staging, la tabla de equivalencias de códigos, la demo de SCD (cambiar un peso y ver la versión 2) y los controles de calidad |
 | Demo en vivo | 7 | Tablero 1 cambiando de perfil, la ficha de un departamento, tableros 2 y 3 |
 | Hallazgos | 3 | Los de 9.1, cada uno con su número |
 | Cierre | 2 | Limitaciones (datos de un solo censo, proyecciones viejas) y extensiones posibles |
@@ -665,6 +709,7 @@ El mayor riesgo es el tiempo, no la técnica. Si el lunes 7/12 al mediodía el p
 | Sin internet en el aula | El mapa de Grafana muestra puntos sin el mapa de fondo (las teselas vienen de internet) | Video demo de la Fase 9, o compartir internet desde un celular |
 | La demo en vivo falla | Cualquier error en clase | Pasar al video sin perder tiempo; tenerlo abierto en otra pestaña |
 | Las máquinas dan resultados distintos | Totales distintos en `mart.v_control_calidad` | Docker + `kettle.properties` lo evitan; la prueba de reproducibilidad de la Fase 8 lo confirma |
+| *Dimension lookup/update* crea versiones nuevas en cada corrida | Después de la segunda carga aparecen filas con `version` 2 sin que haya cambiado ningún dato | Algún número llega con otro tipo o con más decimales que la columna: redondear en el SQL (`ROUND`) o convertir el tipo en el CSV file input. Después, `90_reset_dw.sql` y recargar |
 | La fuente de datos de Grafana no se crea sola | Los paneles dicen "datasource not found" | Crearla a mano con el mismo uid `tabi-dw` y revisar `postgres.yml` |
 
 ## Anexo A — Valores de control

@@ -16,6 +16,7 @@ Decisiones tomadas después de la propuesta aprobada. Cada una figura con su mot
 | 1/12 | D4: Normalización | Puntaje z sin ponderar por población: cada departamento cuenta igual | Si no, el conurbano domina la media |
 | 1/12 | Pregunta 3 | Reformulada: tasa de crecimiento anual 2010-2025 (proyecciones) por quintil de NBI | Sin API no hay proyección 2035 |
 | 1/12 | Pregunta 6 | Recuperada con las proyecciones 2010-2025 | Los datos lo permiten |
+| 2/12 | D5: Carga de dimensiones | SCD Tipo 2 con el paso *Dimension lookup/update* (Búsqueda/Actualización en dimensión). Ver la sección de abajo | Corrección de la cátedra en la Práctica 4 |
 
 ## Fase 0 — confirmada el 2/12
 
@@ -49,6 +50,16 @@ Decisiones tomadas después de la propuesta aprobada. Cada una figura con su mot
 | Capital humano | 0,20 | 0,50 | 0,30 |
 
 **Umbrales de la pregunta 6** (tasa anual 2010-2025): decrece menos de 0%; estable de 0 a 0,5%; crece más de 0,5%.
+
+## D5 — Carga de dimensiones con SCD Tipo 2 (2/12)
+
+En la Práctica 4 la cátedra observó que cargar las dimensiones con Table output sobre una clave autoincremental las renumera en cada corrida, duplica la clave de origen y no permite manejar SCD; que los hechos deben buscar las claves por vigencia; y que hace falta un miembro "Desconocido" con valor por defecto en los lookups. El plan original de este trabajo repetía el primer punto (`DROP SCHEMA dw` en cada corrida y Table output en las dimensiones), así que se corrige con el mismo criterio que la Práctica 4 aprobada:
+
+- **DDL:** `sql/02_dw.sql` ya no borra `dw`; crea solo lo que falta. Las dimensiones (salvo `dim_tiempo`) tienen `version`, `fecha_desde` y `fecha_hasta`, clave subrogada `serial` y unicidad por clave natural + `fecha_desde`. La fila 0 "Desconocido" la inserta el script.
+- **Dimensiones:** se cargan con *Dimension lookup/update* en modo Tipo 2 (campos con *Insert*), con `fecha_carga` tomada de *Get System Info*. `dim_tiempo` es generada y estática: *Insert/Update*.
+- **Hechos:** se vacían en cada corrida (`sql/02b_vaciar_hechos.sql`) y buscan las claves con *Dimension lookup/update* en modo solo lectura, por clave natural y fecha del hecho (Censo: 18/05/2022; proyecciones: 1/7 de cada año). Si no encuentran versión vigente, devuelven 0.
+- **Vistas:** cuando leen una dimensión sola (perfiles, indicadores, listas de Grafana), filtran la versión vigente (`fecha_hasta = '9999-12-31'`).
+- **Reinicio manual:** `sql/90_reset_dw.sql` borra `dw` y `mart` para empezar de cero; no forma parte del job.
 
 ## Forma de trabajo
 
