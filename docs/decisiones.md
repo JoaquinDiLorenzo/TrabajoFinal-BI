@@ -58,7 +58,7 @@ En la Práctica 4 la cátedra observó que cargar las dimensiones con Table outp
 - **DDL:** `sql/02_dw.sql` ya no borra `dw`; crea solo lo que falta. Las dimensiones (salvo `dim_tiempo`) tienen `version`, `fecha_desde` y `fecha_hasta`, clave subrogada `serial` y unicidad por clave natural + `fecha_desde`. La fila 0 "Desconocido" la inserta el script.
 - **Dimensiones:** se cargan con *Dimension lookup/update* en modo Tipo 2 (campos con *Insert*), con `fecha_carga` tomada de *Get System Info*. `dim_tiempo` es generada y estática: *Insert/Update*.
 - **Hechos:** se vacían en cada corrida (`sql/02b_vaciar_hechos.sql`) y buscan las claves con *Dimension lookup/update* en modo solo lectura, por clave natural y fecha del hecho (Censo: 18/05/2022; proyecciones: 1/7 de cada año). Si no encuentran versión vigente, devuelven 0.
-- **Vistas:** cuando leen una dimensión sola (perfiles, indicadores, listas de Grafana), filtran la versión vigente (`fecha_hasta = '9999-12-31'`).
+- **Vistas:** cuando leen una dimensión sola (perfiles, indicadores, listas de Grafana), filtran la versión vigente (`fecha_hasta >= '9999-12-31'`).
 - **Reinicio manual:** `sql/90_reset_dw.sql` borra `dw` y `mart` para empezar de cero; no forma parte del job.
 
 ## Forma de trabajo

@@ -4,7 +4,7 @@ Trabajo final de **Tecnologías Aplicadas para Business Intelligence** (UNLP, Fa
 
 Data Warehouse en PostgreSQL, cargado con Pentaho Data Integration (PDI), que integra el Censo 2022 y las proyecciones de población 2010-2025 del INDEC para calcular un índice de condiciones de vida de los 527 departamentos de Argentina. El resultado se muestra en Grafana, donde el usuario elige cuánto pesa cada dimensión (vivienda, educación, trabajo) y ve cómo cambian el ranking y el mapa.
 
-> **Estado:** fases 0 a 3 cerradas (entorno, DDL con SCD Tipo 2 y carga de staging con PDI). Sigue la Fase 4 (dimensiones). El plan completo, fase por fase, está en [`docs/roadmap.md`](docs/roadmap.md).
+> **Estado (3/12):** fases 0 a 3 cerradas (entorno, DDL con SCD Tipo 2 y carga de staging con PDI). Fase 4 en curso: `dim_tiempo` y `dim_referencia` listas; faltan `dim_departamento` y el job `carga_dimensiones` (detalle en el roadmap). El plan completo, fase por fase, está en [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Cómo levantar el proyecto
 
