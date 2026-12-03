@@ -1,6 +1,6 @@
 # Roadmap de implementación — Observatorio de Perfiles Territoriales
 
-Grupo 10 · versión del 2/12/2026, con la corrección de SCD de la Práctica 4 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
+Grupo 10 · versión del 3/12/2026 (fases 0 a 3 cerradas; corrección de SCD de la Práctica 4 aplicada) · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12. Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -131,10 +131,10 @@ gantt
   axisFormat %d/%m
   section Base
   Fase 0 Decisiones            :done, f0, 2026-12-01, 1d
-  Fase 1 Entorno local         :f1, 2026-12-01, 2d
-  Fase 2 Referencias y DDL     :f2, 2026-12-02, 1d
+  Fase 1 Entorno local         :done, f1, 2026-12-01, 2d
+  Fase 2 Referencias y DDL     :done, f2, 2026-12-02, 1d
   section ETL con PDI
-  Fase 3 Staging               :f3, 2026-12-02, 2d
+  Fase 3 Staging               :done, f3, 2026-12-02, 2d
   Fase 4 Dimensiones           :f4, 2026-12-03, 1d
   Fase 5 Hechos y job          :f5, 2026-12-04, 1d
   section Análisis y comunicación
@@ -250,11 +250,11 @@ En Windows, la ruta de `TABI_HOME` va con barras normales (`C:/Users/.../tabi-ob
 
 **Hecho cuando:**
 
-- [ ] `docker compose ps` muestra `postgres` y `grafana` corriendo.
-- [ ] Grafana abre y la fuente `tabi-dw` da OK.
-- [ ] Spoon conecta a `dw` con el botón Test.
-- [ ] Los cuatro `.dbf` están en `data/raw/` y Git no los muestra en `git status`.
-- [ ] Commit: `fase 1: entorno local`.
+- [x] `docker compose ps` muestra `postgres` y `grafana` corriendo.
+- [x] Grafana abre y la fuente `tabi-dw` da OK.
+- [x] Spoon conecta a `dw` con el botón Test.
+- [x] Los cuatro `.dbf` están en `data/raw/` y Git no los muestra en `git status`.
+- [x] Commit: `fase 1: entorno local`.
 
 ## Fase 2 — Archivos de referencia y DDL (miércoles 2/12, 3 horas)
 
@@ -320,11 +320,11 @@ Hechos (solo conteos aditivos; ningún porcentaje se guarda, todos se calculan e
 
 **Hecho cuando:**
 
-- [ ] Los scripts 00, 01, 02 y 02b corren dos veces seguidas sin error (son idempotentes) y la segunda vez no borran nada de `dw`.
-- [ ] Existen 6 tablas en `stg`, 9 en `dw`, y cada dimensión tiene solo su fila 0.
-- [ ] `grafana_ro` puede hacer `SELECT` sobre `dw.dim_departamento` y no puede hacer `INSERT`.
-- [ ] Los 6 CSV están en `data/ref/` y abren bien en una planilla.
-- [ ] Commit: `fase 2: referencias y DDL`.
+- [x] Los scripts 00, 01, 02 y 02b corren dos veces seguidas sin error (son idempotentes) y la segunda vez no borran nada de `dw`.
+- [x] Existen 6 tablas en `stg`, 9 en `dw`, y cada dimensión tiene solo su fila 0.
+- [x] `grafana_ro` puede hacer `SELECT` sobre `dw.dim_departamento` y no puede hacer `INSERT`.
+- [x] Los 6 CSV están en `data/ref/` y abren bien en una planilla.
+- [x] Commit: `fase 2: referencias y DDL`.
 
 ## Fase 3 — PDI: carga de staging (miércoles 2/12 y jueves 3/12, 4 horas)
 
@@ -360,15 +360,24 @@ Todas las transformaciones de staging van en `etl/transformations/stg/`. Las rut
 
 **3.7 \[AGENTE\] Verificar la carga** con consultas sobre `stg` (valores esperados en el Anexo A).
 
+**Lecciones de la Fase 3** (para quien arme o rehaga estas transformaciones):
+
+- **Charset del XBase input:** si el campo "Nombre del set de caracteres" queda vacío, las tildes salen rotas ("AutÃ³noma"). Siempre `UTF-8`.
+- **"Adivinar" (Guess) en el mapeo del Salida Tabla se equivoca con nombres parecidos:** mapeó `P_18A29` → `p_18a`, `M_18A` → `m_18a29`, `provincia` → `cod_provincia` y `REDCODE_1` → `redcode` (el `.dbf` trae `REDCODE` y una copia `REDCODE_1`). Revisar los mapeos uno por uno: cada columna de la tabla tiene que aparecer una sola vez (personas 38, hogares 10, empleo 7, proyecciones 5, referencias 3 + 3).
+- **CSV file input lee por posición, no por nombre:** si se reordena la grilla de campos (por ejemplo, tocando el encabezado de una columna), los valores quedan cruzados sin error. Si pasa, borrar los campos y volver a "Traer campos".
+- **Al copiar un paso de CSV input** para otro archivo, borrar los campos y volver a "Traer campos": si no, conserva los del archivo anterior.
+- **Spoon no ve tablas creadas con Spoon abierto:** clic derecho en la conexión `dw` → "Limpiar la caché de la BD".
+- **Normalizador de filas sin campos:** pasa cuando el paso no está unido con un salto al anterior.
+
 **Hecho cuando:**
 
-- [ ] `stg.personas_radio`, `stg.hogares_radio` y `stg.empleo_radio` tienen 66.422 filas cada una.
-- [ ] `SUM(p_total)` en personas da 45.618.787 y `SUM(h_total)` en hogares da 15.932.302.
-- [ ] `COUNT(DISTINCT cod_depto)` da 527 en las tres tablas, y ningún código tiene menos de 5 caracteres.
-- [ ] `stg.proyeccion_depto_anio` tiene 8.400 filas (525 × 16) y la suma de 2010 da 40.788.239.
-- [ ] `SELECT provincia FROM stg.personas_radio WHERE cod_provincia = '02' LIMIT 1` muestra "Ciudad Autónoma de Buenos Aires" con tilde.
-- [ ] El job corre completo desde Spoon dos veces seguidas con los mismos totales.
-- [ ] Commit: `fase 3: staging`.
+- [x] `stg.personas_radio`, `stg.hogares_radio` y `stg.empleo_radio` tienen 66.422 filas cada una.
+- [x] `SUM(p_total)` en personas da 45.618.787 y `SUM(h_total)` en hogares da 15.932.302.
+- [x] `COUNT(DISTINCT cod_depto)` da 527 en las tres tablas, y ningún código tiene menos de 5 caracteres.
+- [x] `stg.proyeccion_depto_anio` tiene 8.400 filas (525 × 16) y la suma de 2010 da 40.788.239.
+- [x] `SELECT provincia FROM stg.personas_radio WHERE cod_provincia = '02' LIMIT 1` muestra "Ciudad Autónoma de Buenos Aires" con tilde.
+- [x] El job corre completo desde Spoon dos veces seguidas con los mismos totales.
+- [x] Commit: `fase 3: staging`.
 
 ## Fase 4 — PDI: dimensiones (jueves 3/12, 3 a 4 horas)
 
