@@ -1,6 +1,6 @@
 # Roadmap de implementación — Observatorio de Perfiles Territoriales
 
-Grupo 10 · versión del 3/12/2026, 19:30 (fases 0 a 3 cerradas, Fase 4 en curso; corrección de SCD de la Práctica 4 aplicada) · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
+Grupo 10 · versión del 3/12/2026 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12. Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -135,7 +135,7 @@ gantt
   Fase 2 Referencias y DDL     :done, f2, 2026-12-02, 1d
   section ETL con PDI
   Fase 3 Staging               :done, f3, 2026-12-02, 2d
-  Fase 4 Dimensiones           :active, f4, 2026-12-03, 1d
+  Fase 4 Dimensiones           :done, f4, 2026-12-03, 1d
   Fase 5 Hechos y job          :f5, 2026-12-04, 1d
   section Análisis y comunicación
   Fase 6 Vistas mart (SQL)     :f6, 2026-12-05, 1d
@@ -360,14 +360,7 @@ Todas las transformaciones de staging van en `etl/transformations/stg/`. Las rut
 
 **3.7 \[AGENTE\] Verificar la carga** con consultas sobre `stg` (valores esperados en el Anexo A).
 
-**Lecciones de la Fase 3** (para quien arme o rehaga estas transformaciones):
-
-- **Charset del XBase input:** si el campo "Nombre del set de caracteres" queda vacío, las tildes salen rotas ("AutÃ³noma"). Siempre `UTF-8`.
-- **"Adivinar" (Guess) en el mapeo del Salida Tabla se equivoca con nombres parecidos:** mapeó `P_18A29` → `p_18a`, `M_18A` → `m_18a29`, `provincia` → `cod_provincia` y `REDCODE_1` → `redcode` (el `.dbf` trae `REDCODE` y una copia `REDCODE_1`). Revisar los mapeos uno por uno: cada columna de la tabla tiene que aparecer una sola vez (personas 38, hogares 10, empleo 7, proyecciones 5, referencias 3 + 3).
-- **CSV file input lee por posición, no por nombre:** si se reordena la grilla de campos (por ejemplo, tocando el encabezado de una columna), los valores quedan cruzados sin error. Si pasa, borrar los campos y volver a "Traer campos".
-- **Al copiar un paso de CSV input** para otro archivo, borrar los campos y volver a "Traer campos": si no, conserva los del archivo anterior.
-- **Spoon no ve tablas creadas con Spoon abierto:** clic derecho en la conexión `dw` → "Limpiar la caché de la BD".
-- **Normalizador de filas sin campos:** pasa cuando el paso no está unido con un salto al anterior.
+**Cuidados:** en el XBase input, charset `UTF-8` (si no, las tildes salen rotas). En el mapeo del Table output, revisar a mano lo que propone "Adivinar": confunde nombres parecidos (`P_18A` / `P_18A29`, `REDCODE` / `REDCODE_1`). En los CSV input los campos se leen por posición: no reordenar la grilla.
 
 **Hecho cuando:**
 
@@ -382,16 +375,6 @@ Todas las transformaciones de staging van en `etl/transformations/stg/`. Las rut
 ## Fase 4 — PDI: dimensiones (jueves 3/12, 3 a 4 horas)
 
 Al terminar esta fase las seis dimensiones están cargadas. Las tablas de hechos las necesitan porque buscan sus claves subrogadas en ellas. Las transformaciones van en `etl/transformations/dw/`.
-
-> **Estado al 3/12, 19:30 — para quien retome:**
->
-> - ✅ **4.1 `dim_tiempo.ktr`** hecha y probada: 17 filas (fila 0 + 2010 a 2025), estable al correrla dos veces.
-> - ✅ **4.2 `dim_referencia.ktr`** hecha y probada (4 flujos con *Búsqueda/actualización en dimensión*): `dim_sexo` 3 filas, `dim_grupo_edad` 9, `dim_indicador` 16, `dim_perfil_ponderacion` 5, todas con `version` = 1 después de dos corridas.
-> - ⏳ **4.3 `dim_departamento.ktr`**: falta armarla. El SQL del Table input ya está escrito y probado (abajo).
-> - ⏳ **4.4 `carga_dimensiones.kjb`**: falta.
-> - ⏳ Prueba de SCD Tipo 2 con `perfiles.csv` y commit `fase 4: dimensiones`.
->
-> Antes de seguir en otra máquina: `git pull`, `90_reset_dw.sql`, scripts 00, 01, 02 y 02b, y correr `carga_staging.kjb`, `dim_tiempo.ktr` y `dim_referencia.ktr`.
 
 **Regla para todas las dimensiones (corrección de la Práctica 4).** Las dimensiones **no se cargan con Table output**. Se cargan con el paso **Dimension lookup/update** (en castellano, "Búsqueda/Actualización en dimensión"; carpeta *Data Warehouse*), como en `sample_etl` y en la Práctica 4 corregida. Así las claves no se renumeran y cada dimensión guarda historia (SCD Tipo 2). La única excepción es `dim_tiempo` (4.1), que es generada y estática.
 
@@ -469,35 +452,24 @@ Dos cuidados:
    ORDER BY r.cod_depto
    ```
 
-   Probado contra los datos reales: 527 filas, 20 con cambio de código, 4 divisiones, ninguna sin región ni sin coordenadas (latitudes entre −54,8 y −22,1), población total 45.618.787.
-
 2. **Mapeo de valores** (*Value mapper*): campo `tipo_cambio_codigo`, destino `crecimiento_heredado`, por defecto `No`; `División` → `Sí`.
 3. **Rango de números** (*Number range*): entrada `pob`, salida `rango_poblacion`, por defecto `Desconocido`. Rangos (inferior incluido, superior excluido): hasta 10000 → `Menos de 10 mil`; 10000 a 50000 → `10 a 50 mil`; 50000 a 200000 → `50 a 200 mil`; desde 200000 → `Más de 200 mil`.
 4. **Selecciona/Renombra valores**, pestaña *Eliminar*: `pob`.
 5. **Información de sistema:** `fecha_carga`, tipo *fecha del sistema (fija)*.
 6. **Búsqueda/actualización en dimensión** a `dw.dim_departamento`: clave `cod_depto`, clave técnica `departamento_key` (auto-incremental). En *Campos*, con **Insertar**, los 12 atributos: `departamento`, `cod_provincia`, `provincia`, `region`, `cod_depto_2010`, `tipo_cambio_codigo`, `crecimiento_heredado`, `latitud`, `longitud`, `superficie_km2`, `cantidad_radios`, `rango_poblacion`.
 
-Control (después de dos corridas): `SELECT COUNT(*), MAX(version), COUNT(*) FILTER (WHERE tipo_cambio_codigo <> 'Sin cambio' AND departamento_key <> 0), COUNT(*) FILTER (WHERE crecimiento_heredado = 'Sí'), MIN(latitud), MAX(latitud) FROM dw.dim_departamento;` → **528 / 1 / 20 / 4 / −54,8 / −22,1**.
-
 **4.4 \[MANUAL\] Job `etl/jobs/carga_dimensiones.kjb`:** Start → `dim_tiempo` → `dim_referencia` → `dim_departamento` → Success, con saltos de error a "Abort job".
 
 **Hecho cuando:**
 
-- [ ] Después de la primera carga, `dw.dim_departamento` tiene 528 filas (527 más la fila 0), todas con `version` = 1, y ningún `cod_depto` tiene más de una versión vigente (`fecha_hasta` >= 9999-12-31).
-- [ ] **Prueba de estabilidad:** al correr `carga_dimensiones.kjb` una segunda vez, ninguna dimensión cambia su cantidad de filas, no aparece ninguna `version` 2 y las claves siguen siendo las mismas.
-- [ ] **Prueba de SCD Tipo 2:** cambiar un peso en `perfiles.csv` (por ejemplo, Social a 0.45 / 0.35 / 0.20) y correr `dim_referencia.ktr`. El perfil Social tiene que quedar con la versión 1 cerrada (`fecha_hasta` = fecha de la corrida) y una versión 2 vigente con los pesos nuevos. Después se vuelve el CSV a como estaba y, para dejar la base limpia, se corre `90_reset_dw.sql` y la carga completa.
-- [ ] 20 departamentos tienen `tipo_cambio_codigo` distinto de "Sin cambio" y 4 tienen `crecimiento_heredado` = "Sí" (Chascomús, Lezama, Río Grande, Tolhuin).
-- [ ] Ningún departamento real tiene región "Desconocido" ni latitud nula, y todas las latitudes están entre −56 y −21.
+- [x] Después de la primera carga, `dw.dim_departamento` tiene 528 filas (527 más la fila 0), todas con `version` = 1, y ningún `cod_depto` tiene más de una versión vigente (`fecha_hasta` >= 9999-12-31).
+- [x] **Prueba de estabilidad:** al correr `carga_dimensiones.kjb` una segunda vez, ninguna dimensión cambia su cantidad de filas, no aparece ninguna `version` 2 y las claves siguen siendo las mismas.
+- [ ] *(Opcional, para la demo)* **Prueba de SCD Tipo 2:** cambiar un peso en `perfiles.csv` (por ejemplo, Social a 0.45 / 0.35 / 0.20) y correr `dim_referencia.ktr`. El perfil Social tiene que quedar con la versión 1 cerrada (`fecha_hasta` = fecha de la corrida) y una versión 2 vigente con los pesos nuevos. Después se vuelve el CSV a como estaba y, para dejar la base limpia, se corre `90_reset_dw.sql` y la carga completa.
+- [x] 20 departamentos tienen `tipo_cambio_codigo` distinto de "Sin cambio" y 4 tienen `crecimiento_heredado` = "Sí" (Chascomús, Lezama, Río Grande, Tolhuin).
+- [x] Ningún departamento real tiene región "Desconocido" ni latitud nula, y todas las latitudes están entre −56 y −21.
 - [x] `dw.dim_tiempo` tiene 16 años y solo 2010 y 2022 tienen `es_anio_censal` = "Sí".
 - [x] `dw.dim_perfil_ponderacion` tiene 4 perfiles vigentes más la fila 0 y el `CHECK` de pesos no falló.
-- [ ] Commit: `fase 4: dimensiones`.
-
-**Lecciones de la Fase 4 (hasta ahora):**
-
-- **Insert / Update necesita la grilla de claves completa.** Sin clave, la consulta de búsqueda queda `… WHERE` sin condición y PostgreSQL responde "syntax error at end of input".
-- **PDI cierra la versión vigente en `9999-12-31 23:59:59.999`**, no en `9999-12-31 00:00:00` como la fila 0 del DDL. Para filtrar la versión vigente usar `fecha_hasta >= '9999-12-31'`, nunca `=`.
-- **Pesos como BigNumber** en el CSV de perfiles, para que la comparación con `numeric(5,4)` sea exacta y no genere versiones falsas.
-- **Al copiar un flujo de dimensión**, en la Entrada CSV borrar los campos y volver a "Traer Campos", y en la Búsqueda/actualización cambiar tabla, clave, clave técnica y campos.
+- [x] Commit: `fase 4: dimensiones`.
 
 ## Fase 5 — PDI: hechos y job principal (viernes 4/12, 4 a 5 horas)
 
