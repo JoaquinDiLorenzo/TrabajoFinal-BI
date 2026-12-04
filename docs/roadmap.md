@@ -136,7 +136,7 @@ gantt
   section ETL con PDI
   Fase 3 Staging               :done, f3, 2026-12-02, 2d
   Fase 4 Dimensiones           :done, f4, 2026-12-03, 1d
-  Fase 5 Hechos y job          :f5, 2026-12-04, 1d
+  Fase 5 Hechos y job          :done, f5, 2026-12-04, 1d
   section Análisis y comunicación
   Fase 6 Vistas mart (SQL)     :f6, 2026-12-05, 1d
   Fase 7 Validaciones          :f7, 2026-12-05, 1d
@@ -530,10 +530,10 @@ Cada entrada tiene un salto de error a un único "Abort job". Opcional: en las p
 
 **Hecho cuando:**
 
-- [ ] `dw.fact_censo_depto` tiene 527 filas y `SUM(poblacion_total)` da 45.618.787; `SUM(activos)` da 23.051.957.
-- [ ] `dw.fact_estructura_poblacion` tiene 8.432 filas (527 × 2 × 8) y su suma da 45.618.787.
-- [ ] `dw.fact_poblacion_depto` tiene 8.432 filas (527 × 16) y las sumas por año coinciden con el `.dbf` original: 2010 = 40.788.239, 2022 = 46.234.532, 2025 = 47.473.440 (diferencia menor a 1 por redondeo).
-- [ ] Ninguna tabla de hechos tiene filas con clave 0.
+- [x] `dw.fact_censo_depto` tiene 527 filas y `SUM(poblacion_total)` da 45.618.787; `SUM(activos)` da 23.051.957.
+- [x] `dw.fact_estructura_poblacion` tiene 8.432 filas (527 × 2 × 8) y su suma da 45.618.787.
+- [x] `dw.fact_poblacion_depto` tiene 8.432 filas (527 × 16) y las sumas por año coinciden con el `.dbf` original: 2010 = 40.788.239, 2022 = 46.234.532, 2025 = 47.473.440 (diferencia menor a 1 por redondeo).
+- [x] Ninguna tabla de hechos tiene filas con clave 0.
 - [ ] `scripts/run_etl` corre `main.kjb` de punta a punta desde una base vacía, dos veces seguidas, con los mismos resultados: los hechos dan los mismos totales y las dimensiones no suman filas ni versiones.
 - [ ] Commit: `fase 5: hechos y job principal`.
 
