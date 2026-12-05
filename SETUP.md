@@ -6,6 +6,10 @@ Al terminar vas a tener:
 
 - PostgreSQL 16 y Grafana 11 corriendo en Docker.
 - Spoon (la interfaz gráfica de PDI) conectado a la base con la conexión `dw`.
+- El Data Warehouse cargado con el ETL y los 21 controles de calidad en OK.
+- Los seis tableros del Observatorio funcionando en Grafana.
+
+Los pasos 0 a 7 se hacen una sola vez por máquina. Después, para volver a cargar los datos alcanza con el paso 8.
 
 Cada paso dice qué tenés que ver si salió bien (✅) y qué hacer si no (❌). Todos los comandos se escriben en la app **Terminal**.
 
@@ -106,7 +110,7 @@ El `.env` no se sube a Git: es de cada máquina.
     Tiene que aparecer `"name":"TABI DW"`. Si la lista está vacía, mirá el log con `docker compose logs grafana 2>&1 | grep -i -E "datasource|provision"`.
     ❌ Si Grafana no ve los archivos del repo: Configuración del Sistema → Privacidad y seguridad → Archivos y carpetas → Docker → activar la carpeta donde está el repo (por ejemplo, "Carpeta Escritorio"). Después, reiniciá Docker Desktop y corré `docker compose down -v && docker compose up -d`.
 
-En este punto Grafana conecta, pero todavía no ve tablas: los permisos sobre los esquemas se crean en la Fase 2.
+En este punto Grafana conecta, pero todavía no ve datos: las tablas, las vistas y los permisos los crea el ETL en el paso 8. Hasta entonces, la carpeta **Observatorio** muestra los tableros vacíos o con errores; es normal.
 
 Los mensajes `database is locked`, `plugins` o `alerting` en el log de Grafana son normales y no indican ningún problema.
 
@@ -191,9 +195,78 @@ Las transformaciones del proyecto no tienen rutas ni contraseñas escritas: las 
 
 ---
 
-## 8. Listo
+## 8. Cargar los datos (ETL)
 
-Si llegaste hasta acá con todos los ✅, el entorno está completo. Qué hacer después depende de la fase en la que esté el proyecto: ver [`docs/roadmap.md`](docs/roadmap.md).
+Todo el ETL está en un solo job, [`etl/main.kjb`](etl/main.kjb). En orden: crea los esquemas y las tablas que falten, vacía los hechos, carga el staging (5 transformaciones), las dimensiones (3) y los hechos (3), recrea las vistas de `mart` y corre los 21 controles de calidad. Si un control falla, el job se detiene con error.
+
+Se puede correr de dos formas. La primera es la recomendada.
+
+**Opción A: desde la Terminal, sin abrir Spoon**
+
+19. Con Docker corriendo (`docker compose ps`), parado en la carpeta del repo. Reemplazá la ruta de `PDI_HOME` por la carpeta `data-integration` que encontraste en el paso 5.1:
+    ```
+    PDI_HOME=~/Downloads/data-integration ./scripts/run_etl.sh
+    ```
+    El script elige Java 17 solo y guarda la salida en `logs/etl_<fecha>_<hora>.log`.
+    ✅ Esperado: en unos segundos, la salida termina con `Job execution finished`, `Kitchen - Finished!` y `Processing ended after 8 seconds.` (pueden ser unos segundos más o menos), y no hay ninguna línea con `ERROR`.
+    ❌ Si dice `Definí PDI_HOME…`, faltó la parte `PDI_HOME=…` antes del comando.
+    ❌ Si dice `Permission denied`, dale permiso de ejecución una vez con `chmod +x scripts/run_etl.sh`.
+    ❌ Si aparece `Falló el control de calidad`, mirá cuál falló con el comando del paso 20.
+
+**Opción B: desde Spoon**
+
+19. En Spoon: **File** → **Open** → `etl/main.kjb` → botón **Run** (el triángulo) → **Run**. Abajo, en la pestaña **Job metrics**, todas las entradas tienen que terminar en verde.
+
+**Comprobar la carga**
+
+20. Corré:
+    ```
+    docker compose exec postgres psql -U tabi -d tabi -c "SELECT count(*) FILTER (WHERE ok) AS ok, count(*) AS total FROM mart.v_control_calidad"
+    ```
+    ✅ Esperado: `ok` = 21 y `total` = 21.
+    Para ver cuál falla, si alguno falla: `docker compose exec postgres psql -U tabi -d tabi -c "SELECT * FROM mart.v_control_calidad WHERE NOT ok"`.
+
+El job se puede correr todas las veces que quieras: siempre deja el mismo resultado. Las dimensiones no se renumeran (son SCD Tipo 2) y los hechos se vacían y recargan.
+
+❌ Si cambiaste el DDL o la base quedó en un estado raro, empezá de cero: `docker compose down -v`, `docker compose up -d` y volvé al paso 19.
+
+---
+
+## 9. Abrir los tableros
+
+21. Abrí <http://localhost:3000> (o el puerto de `GF_PORT`) y entrá con `admin` / `admin`.
+22. Menú **Dashboards** → carpeta **Observatorio**. Tienen que aparecer seis tableros:
+
+    | Tablero | Qué muestra |
+    | --- | --- |
+    | 1 · Panorama: dónde se vive mejor y peor | Cómo se arma el índice, mapa por quintos, regiones, los 10 mejores y peores |
+    | 2 · ¿Importa cómo se pondera? | Preguntas 1 y 2 |
+    | 3 · Desigualdad y crecimiento | Preguntas 3 y 4 |
+    | 4 · Demografía: envejecimiento y crecimiento | Preguntas 5 y 6 y proyección contra censo |
+    | 5 · Ficha del departamento | Un departamento en detalle, con buscador |
+    | 6 · Metodología y calidad | Cálculo del índice, indicadores, pesos y controles |
+
+    Entre tableros se navega con los botones de arriba a la derecha.
+
+23. Comprobá estos valores; tienen que dar igual en cualquier máquina:
+
+    | Tablero | Valor esperado |
+    | --- | --- |
+    | 1 · Panorama | Comuna 14 (CABA) primera y Ramón Lista (Formosa) última |
+    | 2 · ¿Importa cómo se pondera? | "120 de 527" y "42 de 527" |
+    | 4 · Demografía | Crecen 379, se mantienen 106, pierden población 42 |
+    | 6 · Metodología y calidad | "21 de 21" |
+
+    ❌ Si los paneles dicen *No data* o *permission denied*, el ETL no corrió o falló: volvé al paso 19.
+    ❌ Si la carpeta **Observatorio** no aparece, Grafana no ve la carpeta `grafana/dashboards` del repo: revisá el permiso de Docker sobre la carpeta (paso 10) y reiniciá con `docker compose restart grafana`.
+
+Los tableros se cargan solos desde `grafana/dashboards/` y Grafana los vuelve a leer cada 30 segundos. Si se edita un panel desde la interfaz, ese cambio se pierde cuando se regeneran: los cambios se hacen en [`grafana/generar_tableros.py`](grafana/generar_tableros.py) y después se corre `python3 grafana/generar_tableros.py grafana/dashboards`.
+
+---
+
+## 10. Listo
+
+Si llegaste hasta acá con todos los ✅, el proyecto está funcionando completo. Los resultados con sus números están en [`docs/hallazgos.md`](docs/hallazgos.md).
 
 ---
 
@@ -207,6 +280,8 @@ Si llegaste hasta acá con todos los ✅, el entorno está completo. Qué hacer 
 | Borrar todo y empezar de cero (se pierden los datos cargados) | `docker compose down -v` y después `docker compose up -d` |
 | Abrir Spoon | `cd <carpeta>/data-integration`, `export PENTAHO_JAVA_HOME=$(/usr/libexec/java_home -v 17)`, `./spoon.sh` |
 | Entrar a la base desde la Terminal | `docker compose exec postgres psql -U tabi -d tabi` |
+| Volver a cargar los datos | `PDI_HOME=<carpeta>/data-integration ./scripts/run_etl.sh` |
+| Ver los tableros | <http://localhost:3000> → Dashboards → Observatorio |
 
 Docker Desktop tiene que estar abierto para que funcione cualquiera de los comandos `docker`.
 
@@ -223,6 +298,9 @@ Docker Desktop tiene que estar abierto para que funcione cualquiera de los coman
 | `zsh: no matches found` | Un patrón con `*` no encontró archivos y zsh cortó el comando | Usar el comando `find` del paso 5.1 |
 | `mdfind` no encuentra PDI aunque esté instalado | Spotlight no indexa esa carpeta | Usar el comando `find` del paso 5.1 |
 | La conexión `dw` falla con `${DW_HOST}` | Spoon no leyó `kettle.properties` | Revisar las variables y reiniciar Spoon |
+| El ETL no encuentra los archivos `.dbf` | `TABI_HOME` apunta a otra carpeta | Corregir `TABI_HOME` en `kettle.properties` con la ruta que da `pwd` dentro del repo |
+| El job se detiene con "Falló el control de calidad" | Algún total no cierra | Ver cuál con `SELECT * FROM mart.v_control_calidad WHERE NOT ok` (paso 20) |
+| Los tableros dicen *No data* | El ETL no corrió o falló | Correr el paso 19 y revisar el log en `logs/` |
 
 ## En Windows
 
@@ -232,3 +310,9 @@ Los pasos son los mismos con estas diferencias:
 - `copy .env.example .env` en lugar de `cp`.
 - Spoon se abre con `Spoon.bat`, dentro de `data-integration`.
 - `kettle.properties` está en `C:\Users\<usuario>\.kettle\` y `TABI_HOME` va con barras normales: `C:/Users/<usuario>/.../TrabajoFinal-BI`.
+- El ETL (paso 19) se corre desde `cmd`, parado en la carpeta del repo:
+  ```
+  set PDI_HOME=C:\ruta\a\data-integration
+  scripts\run_etl.bat
+  ```
+  La salida queda en `logs\etl.log`. Probado el 5/12/2026: da los mismos valores que en Mac.

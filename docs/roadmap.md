@@ -4,7 +4,7 @@ Grupo 10 · versión del 5/12/2026 · **Este archivo es la única versión del r
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12.
 
-> **Estado al 5/12/2026:** fases 0 a 8 cerradas y verificadas en Mac y Windows. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Fase 8 cerrada: seis tableros de Grafana aprobados y probados en Windows. En curso: Fase 9 (relato y presentación).
+> **Estado al 5/12/2026:** fases 0 a 8 cerradas y verificadas en Mac y Windows. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Fase 8 cerrada: seis tableros de Grafana aprobados y probados en Windows. En curso: Fase 9 (hallazgos, presentación v1 y README hechos; faltan video, ensayo y entrega).
 
 Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -711,7 +711,7 @@ Al terminar esta fase está la presentación de 20 a 25 minutos, un video demo d
 
 **9.3 \[MANUAL\] Grabar el video demo** de 3 a 5 minutos (QuickTime en Mac u OBS) recorriendo los seis tableros. Se usa si la demo en vivo falla, y la consigna lo permite.
 
-**9.4 \[AGENTE\] Completar el `README.md`:** qué es, requisitos, los pasos para correrlo desde cero (resumen de la Fase 1 y de `scripts/run_etl`), estructura del repo y enlaces a la documentación de `docs/`.
+**9.4 \[AGENTE\] `README.md` (hecho el 5/12).** Explica qué es el proyecto, el recorrido completo para levantarlo (requisitos, repo y datos, Docker, PDI, ETL y tableros) con enlaces a cada sección de `SETUP.md`, la arquitectura, la estructura del repo y la documentación. `SETUP.md` se completó con los pasos que faltaban: 8 (correr el ETL y comprobar los 21 controles) y 9 (abrir los seis tableros y comparar los valores esperados), más los problemas conocidos del ETL y el comando de Windows.
 
 **9.5 \[MANUAL\] Ensayar con cronómetro** al menos una vez completo, con la demo corriendo en la máquina que se va a usar en clase.
 
@@ -721,7 +721,7 @@ Al terminar esta fase está la presentación de 20 a 25 minutos, un video demo d
 
 - [ ] El ensayo completo dura entre 20 y 25 minutos.
 - [ ] El video está grabado y accesible por link.
-- [ ] El `README.md` permite levantar el proyecto a alguien que no lo conoce.
+- [x] El `README.md` y `SETUP.md` permiten levantar el proyecto a alguien que no lo conoce.
 - [ ] La presentación está subida a Moodle.
 - [ ] Tag de Git `v1.0-presentacion`.
 
