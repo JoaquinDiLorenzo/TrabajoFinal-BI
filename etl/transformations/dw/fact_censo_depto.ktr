@@ -615,7 +615,7 @@ ORDER BY p.cod_depto</sql>
     <table>dim_departamento</table>
     <connection>dw</connection>
     <commit>100</commit>
-    <update>Y</update>
+    <update>N</update>
     <fields>
       <key>
         <name>cod_depto</name>

@@ -3,9 +3,14 @@
 
 -- Se consulta staging mediante SQL dinámico para que la vista no cree una
 -- dependencia DDL sobre las tablas que 01_staging.sql recrea en cada corrida.
+-- SECURITY DEFINER: la función corre con los permisos de su dueño (tabi), así
+-- Grafana (grafana_ro, que no ve stg) puede mostrar v_control_calidad.
+-- Solo cuenta filas de las tablas fijas que nombra la vista.
 CREATE OR REPLACE FUNCTION mart.fn_count_rows(p_table text)
 RETURNS bigint
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog
 AS $$
 DECLARE
     cantidad bigint;

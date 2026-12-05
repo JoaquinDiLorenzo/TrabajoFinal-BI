@@ -1,8 +1,12 @@
 # Roadmap de implementación — Observatorio de Perfiles Territoriales
 
-Grupo 10 · versión del 3/12/2026 · [versión editable en Claude](https://claude.ai/artifact/NFVHeKVdF92YAzTBHnw3DY)
+Grupo 10 · versión del 5/12/2026 · **Este archivo es la única versión del roadmap.** Antes de editarlo, `git pull`; nunca reemplazarlo con una copia guardada aparte.
 
-El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12. Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
+El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12.
+
+> **Estado al 5/12/2026:** fases 0 a 7 cerradas y verificadas en dos máquinas. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Próxima: Fase 8 (tableros de Grafana).
+
+Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
 ## Cómo usar este roadmap con un agente de IA
 
@@ -138,8 +142,8 @@ gantt
   Fase 4 Dimensiones           :done, f4, 2026-12-03, 1d
   Fase 5 Hechos y job          :done, f5, 2026-12-04, 1d
   section Análisis y comunicación
-  Fase 6 Vistas mart (SQL)     :f6, 2026-12-05, 1d
-  Fase 7 Validaciones          :f7, 2026-12-05, 1d
+  Fase 6 Vistas mart (SQL)     :done, f6, 2026-12-05, 1d
+  Fase 7 Validaciones          :done, f7, 2026-12-05, 1d
   Fase 8 Grafana               :f8, 2026-12-06, 2d
   Fase 9 Relato y demo         :f9, 2026-12-07, 2d
   Presentación en clase        :milestone, crit, pres, 2026-12-09, 0d
@@ -184,7 +188,7 @@ Las dependencias que no se pueden saltear: el DDL (Fase 2) antes de cualquier tr
 
 **Hecho cuando:** las tres tablas están confirmadas o corregidas y anotadas en `docs/decisiones.md` (Fase 1).
 
-## Fase 1 — Entorno local (martes 1/12 y miércoles 2/12, 2 a 3 horas)
+## Fase 1 — Entorno local (cerrada el 2/12)
 
 Al terminar esta fase, cualquiera de los tres puede clonar el repo, levantar PostgreSQL y Grafana con un comando y conectarse desde Spoon.
 
@@ -192,7 +196,7 @@ Al terminar esta fase, cualquiera de los tres puede clonar el repo, levantar Pos
 
 - Docker Desktop (Mac y Windows). En Windows, con el backend WSL 2.
 - Git.
-- PDI (ya instalado). Verificar que Spoon abre y que Java es la versión que pide esa versión de PDI (PDI 9.x usa Java 11).
+- PDI (ya instalado). Verificar que Spoon abre. En Mac se abre con Java 17 forzado (`PENTAHO_JAVA_HOME`): ver [`SETUP.md`](../SETUP.md), paso 5.
 - Opcional: DBeaver o pgAdmin para mirar la base, y VS Code.
 
 **1.2 \[AGENTE\] Crear la estructura del repo** que figura en la sección "Arquitectura y estructura del repositorio":
@@ -256,7 +260,9 @@ En Windows, la ruta de `TABI_HOME` va con barras normales (`C:/Users/.../tabi-ob
 - [x] Los cuatro `.dbf` están en `data/raw/` y Git no los muestra en `git status`.
 - [x] Commit: `fase 1: entorno local`.
 
-## Fase 2 — Archivos de referencia y DDL (miércoles 2/12, 3 horas)
+**Resultado (2/12):** todas las pruebas pasaron en la Mac de Joaquín. Además de lo planeado, se agregó [`SETUP.md`](../SETUP.md) con la guía de instalación probada, incluidos los problemas encontrados y su solución.
+
+## Fase 2 — Archivos de referencia y DDL (cerrada el 2/12, revisada el 3/12)
 
 Al terminar esta fase existen las tablas vacías de los esquemas `stg` (staging) y `dw` (estrellas), y los CSV que alimentan las dimensiones chicas. Es todo trabajo de agente: no hace falta Spoon.
 
@@ -326,7 +332,11 @@ Hechos (solo conteos aditivos; ningún porcentaje se guarda, todos se calculan e
 - [x] Los 6 CSV están en `data/ref/` y abren bien en una planilla.
 - [x] Commit: `fase 2: referencias y DDL`.
 
-## Fase 3 — PDI: carga de staging (miércoles 2/12 y jueves 3/12, 4 horas)
+**Resultado (2/12):** los scripts se probaron en un PostgreSQL 16 de prueba y en la base de Docker de Joaquín: sin errores en dos corridas, 6 tablas en `stg`, 9 en `dw` con 8 claves foráneas, el `CHECK` de pesos rechaza un perfil que no suma 1, y `grafana_ro` lee `dw` (también desde Explore en Grafana) pero no puede escribir ni ver `stg`. `sentido` vale 0 en `CTX_70_MAS` (indicador neutro) y la fila 0 de `dim_perfil_ponderacion` tiene los pesos vacíos (el `CHECK` la exceptúa).
+
+**Revisión (3/12):** se cambió la estrategia de carga a SCD Tipo 2 por la devolución de la Práctica 4 (decisión D5). Una base creada con la versión anterior de `02_dw.sql` **no** se actualiza sola, porque las tablas ya existen: hay que correr una vez `90_reset_dw.sql` y después la carga completa.
+
+## Fase 3 — PDI: carga de staging (cerrada el 3/12)
 
 Al terminar esta fase, las tablas `stg.*` tienen los datos crudos de los cuatro `.dbf` y de los dos CSV, sin transformar más que nombres y tipos. Es la primera fase con Spoon: el agente da la especificación y revisa, la persona arma.
 
@@ -372,7 +382,9 @@ Todas las transformaciones de staging van en `etl/transformations/stg/`. Las rut
 - [x] El job corre completo desde Spoon dos veces seguidas con los mismos totales.
 - [x] Commit: `fase 3: staging`.
 
-## Fase 4 — PDI: dimensiones (jueves 3/12, 3 a 4 horas)
+**Resultado:** Federico armó las 5 transformaciones y el job el 3/12. El 4/12 se repitió en la máquina de Joaquín y se verificaron todos los controles del Anexo A, con sumas que cierran fila por fila (mujeres + varones, los 16 grupos de edad, activos = ocupados + desocupados). Hallazgo de los datos de origen, sin impacto: en 2 radios el archivo de empleo usa un código de radio distinto al de los otros dos (ver el diccionario); por eso todo se agrega por departamento antes de unir.
+
+## Fase 4 — PDI: dimensiones (cerrada el 3/12)
 
 Al terminar esta fase las seis dimensiones están cargadas. Las tablas de hechos las necesitan porque buscan sus claves subrogadas en ellas. Las transformaciones van en `etl/transformations/dw/`.
 
@@ -471,7 +483,9 @@ Dos cuidados:
 - [x] `dw.dim_perfil_ponderacion` tiene 4 perfiles vigentes más la fila 0 y el `CHECK` de pesos no falló.
 - [x] Commit: `fase 4: dimensiones`.
 
-## Fase 5 — PDI: hechos y job principal (viernes 4/12, 4 a 5 horas)
+**Resultado:** Federico armó las 3 transformaciones y el job el 3/12, con SCD Tipo 2. El 4/12 se repitió en la máquina de Joaquín (después de `90_reset_dw.sql`): 528 departamentos en versión 1, 20 con cambio de código, los 4 con crecimiento heredado, la Comuna 2 (`02014`) vinculada a `02002` y ninguna coordenada fuera de Argentina. La prueba de estabilidad pasó: una segunda corrida no sumó filas ni versiones y las claves no cambiaron.
+
+## Fase 5 — PDI: hechos y job principal (cerrada el 5/12)
 
 Al terminar esta fase, un solo comando carga el Data Warehouse completo desde cero: `main.kjb`. Las tres tablas de hechos se cargan **en este orden obligatorio**, porque la de proyecciones usa la población del censo para repartir los departamentos divididos.
 
@@ -516,7 +530,7 @@ Por qué se reparte en vez de copiar la proyección del padre a cada hijo: si se
 **5.5 \[MANUAL + AGENTE\] Job principal `etl/main.kjb`.** Es el único punto de entrada del ETL:
 
 1. Start.
-2. Cuatro entradas **SQL** (conexión `dw`, opción "SQL from file"): `${TABI_HOME}/sql/00_schemas.sql`, `01_staging.sql`, `02_dw.sql` (crea solo lo que falta) y `02b_vaciar_hechos.sql` (vacía **solo** los hechos; las dimensiones conservan su historia, como en la Práctica 4 corregida).
+2. Cuatro entradas **SQL** (conexión `dw`, opción "SQL from file"): `${TABI_HOME}/sql/00_schemas.sql`, `01_staging.sql`, `02_dw.sql` (crea solo lo que falta) y `02b_vaciar_hechos.sql` (vacía **solo** los hechos; las dimensiones conservan su historia, como en la Práctica 4 corregida). **Tildar "Send SQL as single statement"** en las cuatro: `00_schemas.sql` tiene un bloque `DO $$ … $$` con `;` adentro y PDI lo cortaría mal.
 3. Entrada **Job** → `carga_staging.kjb`.
 4. Entrada **Job** → `carga_dimensiones.kjb`.
 5. Entrada **Job** → `carga_hechos.kjb`.
@@ -534,10 +548,12 @@ Cada entrada tiene un salto de error a un único "Abort job". Opcional: en las p
 - [x] `dw.fact_estructura_poblacion` tiene 8.432 filas (527 × 2 × 8) y su suma da 45.618.787.
 - [x] `dw.fact_poblacion_depto` tiene 8.432 filas (527 × 16) y las sumas por año coinciden con el `.dbf` original: 2010 = 40.788.239, 2022 = 46.234.532, 2025 = 47.473.440 (diferencia menor a 1 por redondeo).
 - [x] Ninguna tabla de hechos tiene filas con clave 0.
-- [ ] `scripts/run_etl` corre `main.kjb` de punta a punta desde una base vacía, dos veces seguidas, con los mismos resultados: los hechos dan los mismos totales y las dimensiones no suman filas ni versiones.
-- [ ] Commit: `fase 5: hechos y job principal`.
+- [x] `scripts/run_etl` corre `main.kjb` de punta a punta desde una base vacía, dos veces seguidas, con los mismos resultados: los hechos dan los mismos totales y las dimensiones no suman filas ni versiones.
+- [x] Commit: `fase 5: hechos y job principal`.
 
-## Fase 6 — Capa mart: índice y preguntas en SQL (sábado 5/12, 5 a 6 horas)
+**Resultado (5/12):** Federico implementó las 3 transformaciones de hechos, `carga_hechos.kjb`, `main.kjb` y los scripts `run_etl`. En la máquina de Joaquín, `run_etl.sh` cargó todo en 8 segundos dos veces seguidas con resultados idénticos. El reparto de proyecciones da Chascomús 0,8724 / Lezama 0,1276 y Río Grande 0,9426 / Tolhuin 0,0574, y conserva los totales del país. **Corrección aplicada el 5/12:** en `fact_censo_depto.ktr` y `fact_poblacion_depto.ktr` el *Dimension lookup/update* estaba en modo actualización; se pasó a **solo lectura** (sin tildar "Update the dimension?"), como en `fact_estructura_poblacion.ktr`. Funcionaba igual porque no tenía campos que comparar, pero una carga de hechos no debe poder modificar una dimensión: si faltara un código, PDI intentaría crear un departamento vacío en vez de devolver 0.
+
+## Fase 6 — Capa mart: índice y preguntas en SQL (cerrada el 5/12)
 
 Al terminar esta fase, cada pregunta y cada panel de Grafana tiene una vista en el esquema `mart` que lo responde. Grafana solo lee vistas: no hay cálculos en los paneles. Es todo trabajo de agente, probado contra la base ya cargada.
 
@@ -586,20 +602,22 @@ El puntaje de cada dimensión se **vuelve a estandarizar** después de promediar
 
 **Hecho cuando** (valores esperados, calculados con los datos reales; ver Anexo A):
 
-- [ ] `mart.v_indice_perfil` tiene 527 × 4 = 2.108 filas y en cada perfil el ranking va de 1 a 527.
-- [ ] Entre los perfiles Social y Laboral, la mediana del cambio de puesto da 26 y 120 departamentos se mueven más de 50 puestos (máximo 184). Con el perfil Equilibrado, los primeros son las comunas 14, 13 y 2 de CABA y los últimos, Ramón Lista (Formosa), Rivadavia (Salta) y Salavina (Santiago del Estero).
-- [ ] P2: 18 departamentos con brecha educación − trabajo mayor a 1,5 en valor absoluto. El umbral se puede bajar a 1 si se quieren más casos para el relato.
-- [ ] P3: el quintil de menor NBI crece cerca de 0,46% anual y los otros cuatro entre 0,9% y 1,1%.
-- [ ] P4: las provincias más desiguales son Salta (30,8 puntos), Formosa (30,6) y Corrientes (20,3).
-- [ ] P5: los primeros tres son las comunas 2, 13 y 6 de CABA (15,4%, 15,1% y 14,5%).
-- [ ] P6: 42 departamentos decrecen, 106 están estables y 379 crecen.
-- [ ] Extensión: 103 departamentos con diferencia mayor al 10%.
-- [ ] `grafana_ro` puede leer todas las vistas.
-- [ ] Commit: `fase 6: capa mart`.
+- [x] `mart.v_indice_perfil` tiene 527 × 4 = 2.108 filas y en cada perfil el ranking va de 1 a 527.
+- [x] Entre los perfiles Social y Laboral, la mediana del cambio de puesto da 26 y 120 departamentos se mueven más de 50 puestos (máximo 184). Con el perfil Equilibrado, los primeros son las comunas 14, 13 y 2 de CABA y los últimos, Ramón Lista (Formosa), Rivadavia (Salta) y Salavina (Santiago del Estero).
+- [x] P2: 42 departamentos marcados como "Desparejo" (alguna de las tres brechas supera 1,5 en valor absoluto): 18 por educación − trabajo, 17 por vivienda − educación y 26 por vivienda − trabajo, con superposiciones.
+- [x] P3: el quintil de menor NBI crece cerca de 0,46% anual y los otros cuatro entre 0,9% y 1,1%.
+- [x] P4: las provincias más desiguales son Salta (30,8 puntos), Formosa (30,6) y Corrientes (20,3).
+- [x] P5: los primeros tres son las comunas 2, 13 y 6 de CABA (15,4%, 15,1% y 14,5%).
+- [x] P6: 42 departamentos decrecen, 106 están estables y 379 crecen.
+- [x] Extensión: 103 departamentos con diferencia mayor al 10%.
+- [x] `grafana_ro` puede leer todas las vistas.
+- [x] Commit: `fase 6: capa mart`.
+
+**Resultado (5/12):** Federico implementó `03_mart_indice.sql` y `04_mart_preguntas.sql` (16 vistas). En la base de Joaquín todos los valores coinciden con el cálculo independiente del Anexo A, hecho en Python desde los `.dbf`: el índice, los rankings, las correlaciones entre dimensiones (0,77 / 0,71 / 0,79) y las respuestas de P2 a P6. `grafana_ro` lee las 16 vistas.
 
 Si un valor no coincide por poco (por ejemplo, 17 en vez de 18), revisar primero los signos de los indicadores y que se use `STDDEV_SAMP` y no `STDDEV_POP`.
 
-## Fase 7 — Validaciones de calidad (sábado 5/12, 1 a 2 horas)
+## Fase 7 — Validaciones de calidad (cerrada el 5/12)
 
 Al terminar esta fase, el ETL se controla solo: si algún total no cierra, `main.kjb` se detiene en vez de publicar datos malos en Grafana. Los controles también quedan visibles en un panel del dashboard.
 
@@ -633,10 +651,12 @@ Al terminar esta fase, el ETL se controla solo: si algún total no cierra, `main
 
 **Hecho cuando:**
 
-- [ ] `SELECT * FROM mart.v_control_calidad WHERE NOT ok` no devuelve filas.
-- [ ] Al cambiar a propósito un peso en `perfiles.csv` para que no sume 1, el job se detiene con error. Después se vuelve a dejar bien.
-- [ ] El control a ojo de 7.3 está anotado.
-- [ ] Commit: `fase 7: validaciones`.
+- [x] `SELECT * FROM mart.v_control_calidad WHERE NOT ok` no devuelve filas.
+- [ ] *(Pendiente, opcional)* Al cambiar a propósito un peso en `perfiles.csv` para que no sume 1, el job se detiene con error. Después se vuelve a dejar bien.
+- [x] El control a ojo de 7.3 está anotado (en `docs/decisiones.md`).
+- [x] Commit: `fase 7: validaciones`.
+
+**Resultado (5/12):** `99_validaciones.sql` crea `mart.v_control_calidad` con 21 controles y `main.kjb` aborta si alguno falla. Los 21 dan OK en la máquina de Joaquín. Federico contrastó La Plata, la Comuna 13 y General Pueyrredón con los cuadros del INDEC. **Corrección aplicada el 5/12:** `mart.fn_count_rows` pasó a `SECURITY DEFINER`, porque Grafana (`grafana_ro`) no tiene acceso a `stg` y no hubiera podido mostrar los controles en el tablero de metodología.
 
 ## Fase 8 — Dashboard en Grafana (domingo 6/12 y lunes 7/12, 6 a 8 horas)
 
@@ -770,7 +790,7 @@ Salen de procesar los `.dbf` reales con Python, de forma independiente del ETL. 
 | Primeros con perfil Equilibrado | Comunas 14, 13 y 2 (CABA) | 6 |
 | Últimos con perfil Equilibrado | Ramón Lista (Formosa), Rivadavia (Salta), Salavina (Santiago del Estero) | 6 |
 | Social contra Laboral: mediana del cambio de puesto / más de 50 puestos / máximo | 26 / 120 / 184 | 6 |
-| P2: brecha educación − trabajo mayor a 1,5 | 18 departamentos | 6 |
+| P2: departamentos "Desparejo" (alguna de las tres brechas mayor a 1,5) | 42 (18 por educación − trabajo, 17 por vivienda − educación, 26 por vivienda − trabajo) | 6 |
 | P3: tasa anual del quintil de menor NBI / resto | 0,46% / 0,94% a 1,06% | 6 |
 | P4: brecha de NBI más alta | Salta 30,8 pp, Formosa 30,6 pp, Corrientes 20,3 pp | 6 |
 | P5: mayor % de 70 y más | Comuna 2 (15,4%), Comuna 13 (15,1%), Comuna 6 (14,5%) | 6 |

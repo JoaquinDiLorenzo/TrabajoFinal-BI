@@ -699,7 +699,7 @@ ORDER BY f.cod_depto, p.anio</sql>
     <table>dim_departamento</table>
     <connection>dw</connection>
     <commit>100</commit>
-    <update>Y</update>
+    <update>N</update>
     <fields>
       <key>
         <name>cod_depto</name>
