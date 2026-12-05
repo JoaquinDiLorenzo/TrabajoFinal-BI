@@ -68,6 +68,14 @@ En la Práctica 4 la cátedra observó que cargar las dimensiones con Table outp
 | 2/12 | El agente de IA escribe los archivos; una persona revisa y hace los commits y el push al cerrar cada fase. |
 | 2/12 | Al terminar cada fase, el agente entrega una guía de pruebas paso a paso. La fase se cierra y se hace el push solo cuando todas las pruebas pasan. |
 
-## Pendientes
+## Fase 7 — control a ojo (5/12)
 
-- Control a ojo de la Fase 7 (paso 7.3): comparar tres departamentos con los cuadros publicados por el INDEC.
+Se contrastaron los resultados de `dw.fact_censo_depto` con los cuadros del Censo 2022 del INDEC para tres unidades geográficas. La población coincide exactamente; el porcentaje de hogares con NBI coincide en orden de magnitud y redondeo con la publicación consultada.
+
+| Unidad | Población PDI | Hogares | Hogares con NBI | NBI PDI |
+| --- | ---: | ---: | ---: | ---: |
+| La Plata | 756.074 | 298.336 | 20.882 | 7,00% |
+| Comuna 13 (CABA) | 262.330 | 127.241 | 1.982 | 1,56% |
+| General Pueyrredón | 660.569 | 259.623 | 9.099 | 3,50% |
+
+Fuente de contraste: [Censo 2022 — condiciones habitacionales, INDEC](https://biblioteca.indec.gob.ar/bases/minde/1c2022_4.pdf), [cuadros de NBI 2022 de la Dirección Provincial de Estadística](https://anuario2024.estadistica.ec.gba.gov.ar/wp-content/uploads/2025/12/NBI-5.pdf) y [REDATAM Censo 2022](https://redatam.indec.gob.ar/binarg/RpWebStats.exe/CmdSet?BASE=CPV2022&ITEM=PROGVIVPART&lang=ESP).

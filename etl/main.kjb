@@ -583,6 +583,46 @@
       <attributes_kjc/>
     </entry>
     <entry>
+      <name>99_validaciones</name>
+      <description>Vista de controles de calidad de la Fase 7</description>
+      <type>SQL</type>
+      <attributes/>
+      <sql/>
+      <useVariableSubstitution>F</useVariableSubstitution>
+      <sqlfromfile>T</sqlfromfile>
+      <sqlfilename>${TABI_HOME}/sql/99_validaciones.sql</sqlfilename>
+      <sendOneStatement>T</sendOneStatement>
+      <connection>dw</connection>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1328</xloc>
+      <yloc>176</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
+      <name>evaluar_calidad</name>
+      <description>La consulta debe devolver cero controles fallidos</description>
+      <type>EVAL_TABLE_CONTENT</type>
+      <attributes/>
+      <connection>dw</connection>
+      <schemaname/>
+      <tablename/>
+      <success_condition>rows_count_equal</success_condition>
+      <limit>0</limit>
+      <is_custom_sql>Y</is_custom_sql>
+      <is_usevars>N</is_usevars>
+      <custom_sql>SELECT * FROM mart.v_control_calidad WHERE NOT ok</custom_sql>
+      <add_rows_result>N</add_rows_result>
+      <clear_result_rows>Y</clear_result_rows>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1456</xloc>
+      <yloc>176</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
       <name>Escribir al log</name>
       <description/>
       <type>WRITE_TO_LOG</type>
@@ -593,7 +633,7 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>1328</xloc>
+      <xloc>1456</xloc>
       <yloc>176</yloc>
       <attributes_kjc/>
     </entry>
@@ -605,7 +645,7 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>1456</xloc>
+      <xloc>1584</xloc>
       <yloc>176</yloc>
       <attributes_kjc/>
     </entry>
@@ -632,6 +672,19 @@
       <draw>Y</draw>
       <nr>0</nr>
       <xloc>816</xloc>
+      <yloc>320</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
+      <name>Abortar calidad</name>
+      <description/>
+      <type>ABORT</type>
+      <attributes/>
+      <message>Fallo el control de calidad: revisar mart.v_control_calidad</message>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1584</xloc>
       <yloc>320</yloc>
       <attributes_kjc/>
     </entry>
@@ -720,11 +773,38 @@
     </hop>
     <hop>
       <from>04_mart_preguntas</from>
+      <to>99_validaciones</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>99_validaciones</from>
+      <to>evaluar_calidad</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>evaluar_calidad</from>
       <to>Escribir al log</to>
       <from_nr>0</from_nr>
       <to_nr>0</to_nr>
       <enabled>Y</enabled>
       <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>evaluar_calidad</from>
+      <to>Abortar calidad</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>N</evaluation>
       <unconditional>N</unconditional>
     </hop>
     <hop>
@@ -810,6 +890,15 @@
     </hop>
     <hop>
       <from>04_mart_preguntas</from>
+      <to>Abortar trabajo</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>99_validaciones</from>
       <to>Abortar trabajo</to>
       <from_nr>0</from_nr>
       <to_nr>0</to_nr>
