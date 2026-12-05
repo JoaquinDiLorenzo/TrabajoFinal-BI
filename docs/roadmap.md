@@ -4,7 +4,7 @@ Grupo 10 · versión del 5/12/2026 · **Este archivo es la única versión del r
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12.
 
-> **Estado al 5/12/2026:** fases 0 a 7 cerradas y verificadas en dos máquinas. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Fase 8: los seis tableros de Grafana están hechos y aprobados; falta la prueba de reproducibilidad en Windows.
+> **Estado al 5/12/2026:** fases 0 a 8 cerradas y verificadas en Mac y Windows. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Fase 8 cerrada: seis tableros de Grafana aprobados y probados en Windows. En curso: Fase 9 (relato y presentación).
 
 Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -658,7 +658,7 @@ Al terminar esta fase, el ETL se controla solo: si algún total no cierra, `main
 
 **Resultado (5/12):** `99_validaciones.sql` crea `mart.v_control_calidad` con 21 controles y `main.kjb` aborta si alguno falla. Los 21 dan OK en la máquina de Joaquín. Federico contrastó La Plata, la Comuna 13 y General Pueyrredón con los cuadros del INDEC. **Corrección aplicada el 5/12:** `mart.fn_count_rows` pasó a `SECURITY DEFINER`, porque Grafana (`grafana_ro`) no tiene acceso a `stg` y no hubiera podido mostrar los controles en el tablero de metodología.
 
-## Fase 8 — Dashboard en Grafana (tableros hechos el 5/12; falta la prueba en Windows)
+## Fase 8 — Dashboard en Grafana (cerrada el 5/12)
 
 Al terminar esta fase hay seis tableros en la carpeta "Observatorio" de Grafana. Están guardados como JSON en el repo y aparecen solos en cualquier máquina que levante Docker.
 
@@ -688,23 +688,16 @@ Al terminar esta fase hay seis tableros en la carpeta "Observatorio" de Grafana.
 - [x] Las 21 consultas de los tableros 2, 3, 4 y 6, y todas las de los tableros 1 y 5, devuelven datos con el usuario `grafana_ro` (probadas desde la API de Grafana el 5/12).
 - [x] Al cambiar `$perfil` cambian el mapa, el gráfico por región y las tablas del Panorama; al cambiar `$departamento` cambia toda la ficha.
 - [x] Revisión visual del grupo (Joaquín, 5/12): aprobados.
-- [ ] **Prueba de reproducibilidad en la máquina Windows:** clonar el repo, copiar los `.dbf`, `docker compose up -d`, correr `scripts\run_etl.bat` y abrir Grafana. Los seis tableros tienen que aparecer con datos sin tocar nada más.
-- [ ] Commit: `fase 8: dashboards`.
+- [x] Commit: `fase 8: dashboards` (pusheado el 5/12; Joaquín revisó los valores de los seis tableros).
+- [x] **Prueba de reproducibilidad en la máquina Windows** (5/12): repo clonado desde cero, `scripts\run_etl.bat` sin errores y los seis tableros con los mismos valores que en la Mac.
 
 ## Fase 9 — Relato, presentación y demo (lunes 7/12 y martes 8/12)
 
 Al terminar esta fase está la presentación de 20 a 25 minutos, un video demo de respaldo y todo subido a Moodle. **El lunes 7/12 a la noche se congela el código:** desde ese momento solo se corrigen errores, no se agregan funciones.
 
-**9.1 \[AGENTE\] Extraer los hallazgos con números** desde las vistas `mart` y escribirlos en `docs/hallazgos.md`. Los que ya se ven en los datos:
+**9.1 \[AGENTE\] Extraer los hallazgos con números (hecho el 5/12).** Están en [`docs/hallazgos.md`](hallazgos.md), cada uno con la vista de la que sale y el tablero donde se muestra. Se verificó que la desocupación es más alta en los departamentos más poblados (5,7 % en el quinto más chico contra 8,6 % en el más grande).
 
-- La distancia entre extremos: con el perfil Equilibrado, las comunas 14, 13 y 2 de CABA encabezan el ranking y Ramón Lista (Formosa) lo cierra.
-- El perfil cambia la foto: entre Social y Laboral, 120 departamentos se mueven más de 50 puestos.
-- Los departamentos con menos carencias crecen a la mitad de velocidad (0,46% anual contra cerca de 1%).
-- Salta y Formosa tienen más de 30 puntos de NBI de diferencia entre sus departamentos.
-- La desocupación no sigue a las carencias: se correlaciona poco con las dimensiones del índice y es más alta en zonas urbanas.
-- Las proyecciones hechas con el Censo 2010 erraron por más de 10% en 103 departamentos.
-
-**9.2 \[AGENTE + MANUAL\] Armar la presentación** siguiendo este guion. Las diapositivas se pueden pedir a Claude a partir de este roadmap y de `docs/hallazgos.md`.
+**9.2 \[AGENTE + MANUAL\] Armar la presentación en PowerPoint** (`docs/presentacion/`) siguiendo este guion. Claude arma una primera versión a partir de `docs/hallazgos.md` y el grupo la va corrigiendo.
 
 | Bloque | Minutos | Contenido |
 | --- | --- | --- |
@@ -712,11 +705,11 @@ Al terminar esta fase está la presentación de 20 a 25 minutos, un video demo d
 | Pregunta y datos | 3 | Objetivo, las 6 preguntas, fuentes INDEC, y por qué se reemplazó la API |
 | Modelo dimensional | 4 | Las dos estrellas, sus granos, la dimensión conformada, una bus matrix chica y las decisiones de Kimball usadas (claves subrogadas, SCD Tipo 2 con Dimension lookup/update, fila Desconocido, búsqueda de claves por vigencia, hechos asignados, drill-across) |
 | ETL con PDI | 4 | El job `main.kjb`, staging, la tabla de equivalencias de códigos, la demo de SCD (cambiar un peso y ver la versión 2) y los controles de calidad |
-| Demo en vivo | 7 | Tablero 1 cambiando de perfil, la ficha de un departamento, tableros 2 y 3 |
+| Demo en vivo | 7 | Tablero 1 (Panorama) cambiando de perfil, tablero 5 (ficha de un departamento), tableros 2, 3 y 4 |
 | Hallazgos | 3 | Los de 9.1, cada uno con su número |
 | Cierre | 2 | Limitaciones (datos de un solo censo, proyecciones viejas) y extensiones posibles |
 
-**9.3 \[MANUAL\] Grabar el video demo** de 3 a 5 minutos (QuickTime en Mac u OBS) recorriendo los cuatro tableros. Se usa si la demo en vivo falla, y la consigna lo permite.
+**9.3 \[MANUAL\] Grabar el video demo** de 3 a 5 minutos (QuickTime en Mac u OBS) recorriendo los seis tableros. Se usa si la demo en vivo falla, y la consigna lo permite.
 
 **9.4 \[AGENTE\] Completar el `README.md`:** qué es, requisitos, los pasos para correrlo desde cero (resumen de la Fase 1 y de `scripts/run_etl`), estructura del repo y enlaces a la documentación de `docs/`.
 
