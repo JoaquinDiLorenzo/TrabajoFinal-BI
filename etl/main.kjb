@@ -547,6 +547,42 @@
       <attributes_kjc/>
     </entry>
     <entry>
+      <name>03_mart_indice</name>
+      <description>Vistas del índice y los rankings de la Fase 6</description>
+      <type>SQL</type>
+      <attributes/>
+      <sql/>
+      <useVariableSubstitution>F</useVariableSubstitution>
+      <sqlfromfile>T</sqlfromfile>
+      <sqlfilename>${TABI_HOME}/sql/03_mart_indice.sql</sqlfilename>
+      <sendOneStatement>T</sendOneStatement>
+      <connection>dw</connection>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1072</xloc>
+      <yloc>176</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
+      <name>04_mart_preguntas</name>
+      <description>Vistas de preguntas y paneles de la Fase 6</description>
+      <type>SQL</type>
+      <attributes/>
+      <sql/>
+      <useVariableSubstitution>F</useVariableSubstitution>
+      <sqlfromfile>T</sqlfromfile>
+      <sqlfilename>${TABI_HOME}/sql/04_mart_preguntas.sql</sqlfilename>
+      <sendOneStatement>T</sendOneStatement>
+      <connection>dw</connection>
+      <parallel>N</parallel>
+      <draw>Y</draw>
+      <nr>0</nr>
+      <xloc>1200</xloc>
+      <yloc>176</yloc>
+      <attributes_kjc/>
+    </entry>
+    <entry>
       <name>Escribir al log</name>
       <description/>
       <type>WRITE_TO_LOG</type>
@@ -557,7 +593,7 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>1088</xloc>
+      <xloc>1328</xloc>
       <yloc>176</yloc>
       <attributes_kjc/>
     </entry>
@@ -569,7 +605,7 @@
       <parallel>N</parallel>
       <draw>Y</draw>
       <nr>0</nr>
-      <xloc>1216</xloc>
+      <xloc>1456</xloc>
       <yloc>176</yloc>
       <attributes_kjc/>
     </entry>
@@ -666,6 +702,24 @@
     </hop>
     <hop>
       <from>carga_hechos</from>
+      <to>03_mart_indice</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>03_mart_indice</from>
+      <to>04_mart_preguntas</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>Y</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>04_mart_preguntas</from>
       <to>Escribir al log</to>
       <from_nr>0</from_nr>
       <to_nr>0</to_nr>
@@ -739,6 +793,24 @@
     <hop>
       <from>carga_hechos</from>
       <to>Abortar trabajo 2</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>03_mart_indice</from>
+      <to>Abortar trabajo</to>
+      <from_nr>0</from_nr>
+      <to_nr>0</to_nr>
+      <enabled>Y</enabled>
+      <evaluation>N</evaluation>
+      <unconditional>N</unconditional>
+    </hop>
+    <hop>
+      <from>04_mart_preguntas</from>
+      <to>Abortar trabajo</to>
       <from_nr>0</from_nr>
       <to_nr>0</to_nr>
       <enabled>Y</enabled>
