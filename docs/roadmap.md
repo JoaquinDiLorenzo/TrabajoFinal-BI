@@ -4,7 +4,7 @@ Grupo 10 · versión del 5/12/2026 · **Este archivo es la única versión del r
 
 El proyecto se arma en 9 fases secuenciales, del 1/12 al 8/12, y se presenta el 9/12.
 
-> **Estado al 5/12/2026:** fases 0 a 7 cerradas y verificadas en dos máquinas. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Próxima: Fase 8 (tableros de Grafana).
+> **Estado al 5/12/2026:** fases 0 a 7 cerradas y verificadas en dos máquinas. `main.kjb` carga todo desde cero en 8 segundos, se puede repetir sin cambios y los 21 controles de calidad dan OK. Fase 8: los seis tableros de Grafana están hechos y aprobados; falta la prueba de reproducibilidad en Windows.
 
 Cada fase deja algo funcionando que la siguiente necesita. No hay que saltear fases ni empezar una antes de que la anterior cumpla su criterio de "Hecho cuando".
 
@@ -658,56 +658,37 @@ Al terminar esta fase, el ETL se controla solo: si algún total no cierra, `main
 
 **Resultado (5/12):** `99_validaciones.sql` crea `mart.v_control_calidad` con 21 controles y `main.kjb` aborta si alguno falla. Los 21 dan OK en la máquina de Joaquín. Federico contrastó La Plata, la Comuna 13 y General Pueyrredón con los cuadros del INDEC. **Corrección aplicada el 5/12:** `mart.fn_count_rows` pasó a `SECURITY DEFINER`, porque Grafana (`grafana_ro`) no tiene acceso a `stg` y no hubiera podido mostrar los controles en el tablero de metodología.
 
-## Fase 8 — Dashboard en Grafana (domingo 6/12 y lunes 7/12, 6 a 8 horas)
+## Fase 8 — Dashboard en Grafana (tableros hechos el 5/12; falta la prueba en Windows)
 
-Al terminar esta fase hay cuatro tableros en la carpeta "Observatorio": los tres de la propuesta más uno breve de metodología. Están guardados como JSON en el repo, así que aparecen solos en cualquier máquina que levante Docker. Es la fase más manual: los paneles se diseñan en la interfaz y el agente escribe las consultas.
+Al terminar esta fase hay seis tableros en la carpeta "Observatorio" de Grafana. Están guardados como JSON en el repo y aparecen solos en cualquier máquina que levante Docker.
 
-**8.1 \[MANUAL\] Flujo de trabajo con los JSON.** Editar en la interfaz de Grafana → Save → Share → Export (sin la opción "Export for sharing externally") → guardar el JSON en `grafana/dashboards/<nombre>.json` → commit. Sin el export, los cambios se pierden al recrear el contenedor. Para que esto funcione, el archivo `dashboards.yml` de la Fase 1 lleva `allowUiUpdates: true`.
+**Cambio de enfoque (5/12).** El plan original era diseñar los paneles en la interfaz de Grafana y exportarlos a mano. En cambio, los tableros se generan con un script (`grafana/generar_tableros.py`) que escribe los JSON. Ventajas: se pueden regenerar idénticos, se revisan en `git diff` y todas las consultas se probaron contra la base. Una primera versión con 16 paneles en un solo tablero se descartó porque mostraba demasiados números y no se entendía qué comunicaba cada cosa. Se rehízo con estos criterios:
 
-**8.2 \[AGENTE\] Variables de tablero** (Settings → Variables), iguales en los cuatro:
+- Un panel responde una sola pregunta y el título dice la respuesta ("CABA y la Patagonia, arriba; en el Noreste, 2 de cada 3 en el quinto más bajo"), no el tema.
+- Números solo cuando el número es el mensaje. Los puntajes z no se muestran: en la ficha se traducen a palabras ("Por encima del promedio") y colores.
+- Pocos paneles por tablero, ordenados como un relato: de lo general (1) al detalle (5) y la metodología (6).
+- Escala divergente azul (mejor) – naranja (peor), legible con daltonismo. Selector de tiempo oculto. Links entre tableros por la etiqueta `observatorio`.
 
-| Variable | Tipo | Consulta o valores |
-| --- | --- | --- |
-| `perfil` | Query, selección única | `SELECT perfil FROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 AND fecha_hasta >= '9999-12-31' ORDER BY orden` |
-| `provincia` | Query, múltiple, con "All" | `SELECT DISTINCT provincia FROM dw.dim_departamento WHERE departamento_key <> 0 AND fecha_hasta >= '9999-12-31' ORDER BY 1`. En los paneles: `provincia IN (${provincia:sqlstring})` |
-| `departamento` | Query, selección única, depende de `provincia` | `SELECT departamento AS __text, cod_depto AS __value FROM dw.dim_departamento WHERE provincia IN (${provincia:sqlstring}) AND fecha_hasta >= '9999-12-31' ORDER BY 1` |
+**8.1 \[AGENTE\] Cómo se regeneran.** `python3 grafana/generar_tableros.py grafana/dashboards` reescribe los seis JSON. Grafana los vuelve a leer cada 30 segundos. Si alguien cambia un panel desde la interfaz, ese cambio se pierde al regenerar: los cambios se hacen en el script.
 
-**8.3 \[MANUAL + AGENTE\] Tablero 1: Índice de condiciones de vida.**
+**8.2 Los seis tableros**
 
-- **Mapa (Geomap):** desde `mart.v_indice_perfil` filtrado por `$perfil` y `$provincia`. Capa Markers con ubicación por coordenadas (`latitud`, `longitud`), color por `quintil` (5 colores de una escala divergente) y tooltip con departamento, provincia, ranking e índice.
-- **Ranking (Table):** ranking, departamento, provincia, índice y los tres puntajes por dimensión, con fondo de color en los puntajes. Ordenado por ranking.
-- **Cuánto cambia el ranking (Stat + Table):** desde `mart.v_cambio_ranking`, la cantidad de departamentos que se mueven más de 50 puestos entre perfiles y los diez que más se mueven.
-- **Perfiles desparejos (Table):** desde `mart.v_q2_perfiles_desparejos`, los marcados como "Desparejo".
-- **Ficha del departamento** (una fila del tablero que usa `$departamento`): stats con el ranking en cada perfil, bar gauge con los tres puntajes, pirámide de población (Bar chart horizontal desde `mart.v_piramide`) y serie 2010-2025 (Time series desde `mart.v_serie_poblacion`, con `make_date(anio, 7, 1) AS time`).
-
-**8.4 \[MANUAL + AGENTE\] Tablero 2: Desigualdad territorial.**
-
-- **Brecha de NBI por provincia (Bar chart horizontal):** desde `mart.v_q4_desigualdad_provincial`, ordenado de mayor a menor.
-- **Tabla de provincias:** brecha, departamento más carenciado y menos carenciado.
-- **Mapa de % NBI por departamento:** color continuo.
-
-**8.5 \[MANUAL + AGENTE\] Tablero 3: Demografía y futuro.**
-
-- **Mapa de envejecimiento:** desde `mart.v_q5_envejecimiento`, color por % de 70 y más.
-- **Mapa de tendencia poblacional:** desde `mart.v_q6_tendencia_poblacional`, color por clasificación (Decrece, Estable, Crece).
-- **Crecimiento según carencias (Bar chart):** desde `mart.v_q3_crecimiento_por_quintil_nbi`, tasa anual por quintil de NBI.
-- **Proyección contra censo (Table):** desde `mart.v_ext_proyeccion_vs_censo`, los departamentos con diferencia mayor al 10%.
-
-**8.6 \[MANUAL + AGENTE\] Tablero 4: Metodología y calidad.** Un panel Text con cómo se calcula el índice y las fuentes, otro con el hallazgo de la desocupación (desde `mart.v_hallazgo_desocupacion`) y la tabla `mart.v_control_calidad`. Le da credibilidad al relato.
-
-**8.7 \[MANUAL\] Criterios de diseño** para los cuatro tableros:
-
-- El título de cada panel dice el hallazgo, no el tema. Por ejemplo, "Salta y Formosa son las provincias más desiguales por dentro" en vez de "Brecha de NBI".
-- Un color fijo por dimensión (vivienda, educación, trabajo) en todos los paneles.
-- Escalas divergentes azul–naranja en lugar de rojo–verde, para que se lean con daltonismo.
-- Ocultar el selector de tiempo: no aplica a estos datos.
-- Links entre los cuatro tableros (Settings → Links, por etiqueta `observatorio`).
+| Tablero | UID | Qué cuenta | Variables |
+| --- | --- | --- | --- |
+| 1 · Panorama: dónde se vive mejor y peor | `obs-indice` | Cómo se arma el índice y los pesos de cada perfil, mapa por quintos, quintos por región, los 10 mejores y los 10 peores | `perfil` |
+| 2 · ¿Importa cómo se pondera? | `obs-perfiles` | Preguntas 1 y 2: cuántos cambian más de 50 puestos (120), los 15 que más cambian (barra del mejor al peor puesto, con qué perfil les va mejor y peor), los 42 desparejos y su dimensión más floja (vivienda en 25) | — |
+| 3 · Desigualdad y crecimiento | `obs-desigualdad` | Preguntas 3 y 4: mapa de NBI, rango de NBI dentro de cada provincia (Salta y Formosa, 30 puntos), extremos por provincia, crecimiento por quinto de NBI (los de menos NBI crecen la mitad) | — |
+| 4 · Demografía | `obs-demografia` | Preguntas 5 y 6 y extensión: crecen 379, se mantienen 106, pierden 42; mapas de envejecimiento y tendencia; los 10 más envejecidos; 103 departamentos donde la proyección falló por más de 10 % | — |
+| 5 · Ficha del departamento | `obs-ficha` | Puesto "de 527", cada dimensión en palabras, tendencia de la población, sus 10 indicadores contra la mediana del país, pirámide y serie 2010-2025 | `departamento` (con buscador) |
+| 6 · Metodología y calidad | `obs-metodologia` | Cálculo del índice en tres pasos, los 15 indicadores, pesos de los perfiles, hallazgo de la desocupación (correlaciones entre −0,23 y 0,18) y los 21 controles | — |
 
 **Hecho cuando:**
 
-- [ ] Los cuatro JSON están en `grafana/dashboards/` y aparecen en la carpeta "Observatorio".
-- [ ] Al cambiar `$perfil`, cambian el mapa, el ranking y la ficha.
-- [ ] **Prueba de reproducibilidad en la máquina Windows:** clonar el repo, copiar los `.dbf`, `docker compose up -d`, correr `scripts/run_etl.bat` y abrir Grafana. Todo tiene que aparecer con datos sin tocar nada más.
+- [x] Los seis JSON están en `grafana/dashboards/` y aparecen en la carpeta "Observatorio".
+- [x] Las 21 consultas de los tableros 2, 3, 4 y 6, y todas las de los tableros 1 y 5, devuelven datos con el usuario `grafana_ro` (probadas desde la API de Grafana el 5/12).
+- [x] Al cambiar `$perfil` cambian el mapa, el gráfico por región y las tablas del Panorama; al cambiar `$departamento` cambia toda la ficha.
+- [x] Revisión visual del grupo (Joaquín, 5/12): aprobados.
+- [ ] **Prueba de reproducibilidad en la máquina Windows:** clonar el repo, copiar los `.dbf`, `docker compose up -d`, correr `scripts\run_etl.bat` y abrir Grafana. Los seis tableros tienen que aparecer con datos sin tocar nada más.
 - [ ] Commit: `fase 8: dashboards`.
 
 ## Fase 9 — Relato, presentación y demo (lunes 7/12 y martes 8/12)

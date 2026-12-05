@@ -1,0 +1,523 @@
+{
+  "uid": "obs-metodologia",
+  "title": "6 · Metodología y calidad",
+  "description": "Cómo se calcula el índice, qué indicadores usa y los controles de calidad de la carga.",
+  "tags": [
+    "observatorio"
+  ],
+  "editable": true,
+  "graphTooltip": 0,
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "2009-07-01T00:00:00.000Z",
+    "to": "2026-01-01T00:00:00.000Z"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "refresh": "",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "version": 1,
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Tableros",
+      "type": "dashboards",
+      "tags": [
+        "observatorio"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "### Metodología y calidad de los datos\n**Fuentes:** Censo 2022 (INDEC, por radio censal, agregado a departamento) y proyecciones de población por departamento 2010-2025 (INDEC).\n\n**Cálculo del índice:**\n\n1. Cada indicador se pasa a **puntaje z**: cuántos desvíos está el departamento del promedio de los 527. Si el indicador es una carencia (por ejemplo, *sin cloaca*), se le invierte el signo, así **siempre positivo = mejor**.\n2. Los puntajes de cada dimensión se promedian y se vuelven a estandarizar, para que las tres dimensiones pesen en la misma escala.\n3. Las tres dimensiones se combinan con los pesos del perfil elegido. Con el resultado se arma el ranking (1 = mejor) y los quintos (5 = mejor).\n\n**Datos fuera del índice:** NBI y población de 70 años y más (se usan como contexto) y la tasa de desocupación (ver hallazgo abajo)."
+      },
+      "datasource": null,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Los 15 indicadores calculados",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT dimension AS \"Dimensión\", nombre AS \"Indicador\",\n       CASE sentido WHEN 1 THEN 'Más alto' WHEN -1 THEN 'Más bajo' ELSE 'Neutro' END AS \"Mejor si es\",\n       en_indice AS \"En el índice\"\nFROM dw.dim_indicador WHERE indicador_key <> 0 AND fecha_hasta >= TIMESTAMP '9999-12-31'\nORDER BY CASE dimension WHEN 'Vivienda' THEN 1 WHEN 'Educación' THEN 2 WHEN 'Trabajo' THEN 3 ELSE 4 END, en_indice DESC, nombre"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Dimensión"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mejor si es"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "En el índice"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "En el índice"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Sí": {
+                        "color": "#4393c3",
+                        "index": 0
+                      },
+                      "No": {
+                        "color": "#8c8c8c",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 14,
+        "h": 13
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Pesos de cada perfil",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT perfil AS \"Perfil\", ROUND(100 * peso_vivienda) || ' %' AS \"Vivienda\",\n       ROUND(100 * peso_educacion) || ' %' AS \"Educación\", ROUND(100 * peso_trabajo) || ' %' AS \"Trabajo\",\n       descripcion AS \"Idea\"\nFROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 AND fecha_hasta >= TIMESTAMP '9999-12-31' ORDER BY orden"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Vivienda"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Educación"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trabajo"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 72
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Perfil"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          }
+        ]
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 14,
+        "y": 7,
+        "w": 10,
+        "h": 7
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "Hallazgo: la desocupación casi no se relaciona con el índice",
+      "description": "Correlación entre la tasa de desocupación y el puntaje de cada dimensión en los 527 departamentos (−1 a 1; cerca de 0 = sin relación). Por eso la desocupación no entra al índice: el trabajo se mide con la tasa de empleo y la cobertura de salud.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT d AS \"Dimensión\", ROUND(c::numeric, 2) AS \"Correlación con la desocupación\"\nFROM (SELECT correlacion_vivienda, correlacion_educacion, correlacion_trabajo FROM mart.v_hallazgo_desocupacion LIMIT 1) h,\nLATERAL (VALUES (1, 'Vivienda', h.correlacion_vivienda), (2, 'Educación', h.correlacion_educacion),\n                (3, 'Trabajo', h.correlacion_trabajo)) AS v(o, d, c)\nORDER BY o"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Dimensión",
+        "stacking": "none",
+        "showValue": "always",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "fullHighlight": false,
+        "colorByField": null,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#8c8c8c"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "axisBorderShow": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "decimals": 2,
+          "min": -1,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 14,
+        "y": 14,
+        "w": 10,
+        "h": 6
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Controles de calidad que pasan",
+      "description": "Se recalculan cada vez que se consulta el tablero, sobre los datos cargados.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE ok) || ' de ' || COUNT(*) AS resultado FROM mart.v_control_calidad"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^resultado$/",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#1b7837"
+          }
+        },
+        "overrides": []
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 6,
+        "h": 16
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Detalle de los controles de calidad",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT replace(control, '_', ' ') AS \"Control\", esperado AS \"Esperado\", obtenido AS \"Obtenido\",\n       CASE WHEN ok THEN 'OK' ELSE 'FALLA' END AS \"Resultado\"\nFROM mart.v_control_calidad ORDER BY ok, control"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Esperado"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Obtenido"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 110
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Resultado"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background",
+                  "mode": "basic"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "OK": {
+                        "color": "#1b7837",
+                        "index": 0
+                      },
+                      "FALLA": {
+                        "color": "#b2182b",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 6,
+        "y": 20,
+        "w": 18,
+        "h": 16
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    }
+  ]
+}

@@ -1,0 +1,578 @@
+{
+  "uid": "obs-indice",
+  "title": "1 · Panorama: dónde se vive mejor y peor",
+  "description": "Mapa y ranking del índice de condiciones de vida de los 527 departamentos.",
+  "tags": [
+    "observatorio"
+  ],
+  "editable": true,
+  "graphTooltip": 0,
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "2009-07-01T00:00:00.000Z",
+    "to": "2026-01-01T00:00:00.000Z"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "refresh": "",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "version": 1,
+  "templating": {
+    "list": [
+      {
+        "name": "perfil",
+        "label": "Perfil de ponderación",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "tabi-dw"
+        },
+        "query": "SELECT perfil FROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 AND fecha_hasta >= TIMESTAMP '9999-12-31' ORDER BY orden",
+        "definition": "SELECT perfil FROM dw.dim_perfil_ponderacion WHERE perfil_key <> 0 AND fecha_hasta >= TIMESTAMP '9999-12-31' ORDER BY orden",
+        "refresh": 1,
+        "sort": 0,
+        "multi": false,
+        "includeAll": false,
+        "hide": 0,
+        "skipUrlSync": false,
+        "options": [],
+        "regex": "",
+        "current": {
+          "selected": true,
+          "text": "Equilibrado",
+          "value": "Equilibrado"
+        }
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Tableros",
+      "type": "dashboards",
+      "tags": [
+        "observatorio"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "### ¿Dónde se vive mejor y peor en Argentina?\nOrdenamos los **527 departamentos** del país según sus condiciones de **vivienda, educación y trabajo** (Censo 2022) y los dividimos en cinco grupos iguales.\n**Azul** = el quinto con mejores condiciones · **naranja** = el quinto con peores. Con el selector *Perfil* podés darle más peso a una dimensión."
+      },
+      "datasource": null,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "text",
+      "title": "¿Cómo se arma el índice?",
+      "options": {
+        "mode": "markdown",
+        "content": "- **Vivienda**: hogares con agua de red, con cloaca y sin hacinamiento.\n- **Educación**: chicos de 13 a 17 que van a la escuela, adultos con secundario y con universitario completo, adultos con alguna instrucción y hogares con computadora.\n- **Trabajo**: personas con empleo y con cobertura de salud.\n\nCada departamento se compara con el resto del país en cada uno de estos 10 datos. Esas comparaciones se promedian dentro de cada dimensión y, al final, las tres dimensiones se suman según el peso que les da el perfil elegido."
+      },
+      "datasource": null,
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 14,
+        "h": 7
+      }
+    },
+    {
+      "type": "text",
+      "title": "¿Cuánto pesa cada dimensión según el perfil?",
+      "options": {
+        "mode": "markdown",
+        "content": "| Perfil | Vivienda | Educación | Trabajo | Pone el foco en… |\n|---|:-:|:-:|:-:|---|\n| **Equilibrado** | 1/3 | 1/3 | 1/3 | todo por igual |\n| **Social** | 50 % | 30 % | 20 % | las carencias materiales |\n| **Laboral** | 20 % | 30 % | 50 % | el mercado de trabajo |\n| **Capital humano** | 20 % | 50 % | 30 % | la educación |"
+      },
+      "datasource": null,
+      "id": 3,
+      "gridPos": {
+        "x": 14,
+        "y": 3,
+        "w": 10,
+        "h": 7
+      }
+    },
+    {
+      "type": "geomap",
+      "title": "Cada punto es un departamento: azul, mejores condiciones; naranja, peores",
+      "description": "Cada punto está ubicado en el centro del departamento. Pasá el mouse para ver su nombre y su puesto.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT departamento AS \"Departamento\", CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END AS \"Provincia\", latitud, longitud,\n       quintil AS \"Grupo\", ranking AS \"Puesto\"\nFROM mart.v_indice_perfil WHERE perfil = '$perfil' ORDER BY quintil"
+        }
+      ],
+      "options": {
+        "view": {
+          "id": "coords",
+          "lat": -38.6,
+          "lon": -63.5,
+          "zoom": 3.6,
+          "allLayers": true
+        },
+        "controls": {
+          "showZoom": true,
+          "mouseWheelZoom": true,
+          "showAttribution": true,
+          "showScale": false,
+          "showMeasure": false,
+          "showDebug": false
+        },
+        "basemap": {
+          "type": "osm-standard",
+          "name": "Mapa base (OpenStreetMap)",
+          "config": {}
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "Departamentos",
+            "tooltip": true,
+            "location": {
+              "mode": "coords",
+              "latitude": "latitud",
+              "longitude": "longitud"
+            },
+            "config": {
+              "showLegend": false,
+              "style": {
+                "size": {
+                  "fixed": 6
+                },
+                "opacity": 0.85,
+                "color": {
+                  "field": "Grupo",
+                  "fixed": "#808080"
+                },
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                },
+                "symbolAlign": {
+                  "horizontal": "center",
+                  "vertical": "center"
+                },
+                "textConfig": {
+                  "fontSize": 12,
+                  "offsetX": 0,
+                  "offsetY": 0,
+                  "textAlign": "center",
+                  "textBaseline": "middle"
+                }
+              }
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "details"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "Quinto más bajo",
+                  "color": "#b35806",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "2": {
+                  "text": "Segundo quinto",
+                  "color": "#f1a340",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "3": {
+                  "text": "Quinto del medio",
+                  "color": "#bdbdbd",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "4": {
+                  "text": "Cuarto quinto",
+                  "color": "#6baed6",
+                  "index": 3
+                }
+              }
+            },
+            {
+              "type": "value",
+              "options": {
+                "5": {
+                  "text": "Quinto más alto",
+                  "color": "#2166ac",
+                  "index": 4
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#b35806",
+                "value": null
+              },
+              {
+                "color": "#f1a340",
+                "value": 2
+              },
+              {
+                "color": "#bdbdbd",
+                "value": 3
+              },
+              {
+                "color": "#6baed6",
+                "value": 4
+              },
+              {
+                "color": "#2166ac",
+                "value": 5
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 11,
+        "h": 21
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "CABA y la Patagonia, arriba; en el Noreste, 2 de cada 3 en el quinto más bajo",
+      "description": "Porcentaje de los departamentos de cada región que cae en cada quinto del ranking.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT CASE region WHEN 'Metropolitana' THEN 'CABA' ELSE region END AS \"Región\",\n       ROUND(100.0 * COUNT(*) FILTER (WHERE quintil = 1) / COUNT(*)) AS \"Quinto más bajo\", ROUND(100.0 * COUNT(*) FILTER (WHERE quintil = 2) / COUNT(*)) AS \"Segundo quinto\", ROUND(100.0 * COUNT(*) FILTER (WHERE quintil = 3) / COUNT(*)) AS \"Quinto del medio\", ROUND(100.0 * COUNT(*) FILTER (WHERE quintil = 4) / COUNT(*)) AS \"Cuarto quinto\", ROUND(100.0 * COUNT(*) FILTER (WHERE quintil = 5) / COUNT(*)) AS \"Quinto más alto\"\nFROM mart.v_indice_perfil WHERE perfil = '$perfil'\nGROUP BY region ORDER BY AVG(quintil) DESC"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Región",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "fullHighlight": false,
+        "colorByField": null,
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#4393c3"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "axisBorderShow": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "unit": "percent",
+          "decimals": 0,
+          "min": 0,
+          "max": 100
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quinto más bajo"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#b35806"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Segundo quinto"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#f1a340"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quinto del medio"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#bdbdbd"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cuarto quinto"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#6baed6"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Quinto más alto"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2166ac"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 11,
+        "y": 10,
+        "w": 13,
+        "h": 9
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Los 10 mejores",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ranking AS \"Puesto\", departamento || ' (' || CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END || ')' AS \"Departamento\"\nFROM mart.v_indice_perfil WHERE perfil = '$perfil' ORDER BY ranking LIMIT 10"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Puesto"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 11,
+        "y": 19,
+        "w": 6,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Los 10 peores",
+      "description": "",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT ranking AS \"Puesto\", departamento || ' (' || CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END || ')' AS \"Departamento\"\nFROM mart.v_indice_perfil WHERE perfil = '$perfil' ORDER BY ranking DESC LIMIT 10"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Puesto"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
+          }
+        ]
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 17,
+        "y": 19,
+        "w": 7,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    }
+  ]
+}

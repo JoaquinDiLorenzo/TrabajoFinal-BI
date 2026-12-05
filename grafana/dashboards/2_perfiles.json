@@ -1,0 +1,499 @@
+{
+  "uid": "obs-perfiles",
+  "title": "2 · ¿Importa cómo se pondera?",
+  "description": "Preguntas 1 y 2: cuánto cambia el ranking según el perfil y qué departamentos tienen dimensiones desparejas.",
+  "tags": [
+    "observatorio"
+  ],
+  "editable": true,
+  "graphTooltip": 0,
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "time": {
+    "from": "2009-07-01T00:00:00.000Z",
+    "to": "2026-01-01T00:00:00.000Z"
+  },
+  "timepicker": {
+    "hidden": true
+  },
+  "refresh": "",
+  "fiscalYearStartMonth": 0,
+  "liveNow": false,
+  "weekStart": "",
+  "version": 1,
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Tableros",
+      "type": "dashboards",
+      "tags": [
+        "observatorio"
+      ],
+      "asDropdown": false,
+      "includeVars": true,
+      "keepTime": false,
+      "targetBlank": false,
+      "icon": "external link",
+      "tooltip": "",
+      "url": ""
+    }
+  ],
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "type": "text",
+      "title": "",
+      "options": {
+        "mode": "markdown",
+        "content": "### ¿Importa cómo se pondera?\nSi le damos más peso a la vivienda, a la educación o al trabajo, ¿cambia quién está arriba y quién abajo?\nPara la mayoría de los departamentos el cambio es chico, pero algunos **suben o bajan más de 100 puestos**: son los que tienen una dimensión muy distinta de las otras."
+      },
+      "datasource": null,
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Departamentos que se mueven más de 50 puestos entre el perfil Social y el Laboral",
+      "description": "Pregunta 1. Social pone el foco en la vivienda; Laboral, en el trabajo.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS departamentos FROM mart.v_cambio_ranking WHERE ABS(ranking_social - ranking_laboral) > 50"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: de 527",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#4393c3"
+          }
+        },
+        "overrides": []
+      },
+      "id": 2,
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Departamentos con un perfil desparejo: muy buenos en una dimensión y muy flojos en otra",
+      "description": "Pregunta 2. Desparejo: entre su mejor y su peor dimensión hay más de 1,5 desvíos.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT COUNT(*) AS departamentos FROM mart.v_q2_perfiles_desparejos WHERE clasificacion = 'Desparejo'"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "none",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "orientation": "auto",
+        "wideLayout": true,
+        "showPercentChange": false
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: de 527",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e08214"
+          }
+        },
+        "overrides": []
+      },
+      "id": 3,
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 5
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "15 departamentos cambian más de 100 puestos según el perfil: cada barra va de su mejor a su peor puesto",
+      "description": "La barra empieza en el mejor puesto que logra el departamento con alguno de los 4 perfiles y termina en el peor. Cuanto más larga, más depende su posición de cómo se pondere.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT departamento || ' (' || CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END || ')' AS \"Departamento\", mejor_ranking AS \"Mejor puesto\",\n       cambio_puestos AS \"Puestos de diferencia\"\nFROM mart.v_cambio_ranking ORDER BY cambio_puestos DESC LIMIT 15"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Departamento",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "fullHighlight": false,
+        "colorByField": null,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#4393c3"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "axisBorderShow": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          },
+          "decimals": 0,
+          "min": 0,
+          "max": 527
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mejor puesto"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "rgba(0,0,0,0)"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": false
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": 4,
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 14,
+        "h": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "¿Con qué perfil le va mejor y con cuál peor?",
+      "description": "Los mismos 15 departamentos del gráfico.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "WITH r AS (\n  SELECT departamento_key, departamento || ' (' || CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END || ')' AS depto, cambio_puestos,\n         ranking_equilibrado, ranking_social, ranking_laboral, ranking_capital_humano, mejor_ranking, peor_ranking\n  FROM mart.v_cambio_ranking ORDER BY cambio_puestos DESC LIMIT 15)\nSELECT depto AS \"Departamento\",\n       CASE mejor_ranking WHEN ranking_social THEN 'Social' WHEN ranking_laboral THEN 'Laboral'\n            WHEN ranking_capital_humano THEN 'Capital humano' ELSE 'Equilibrado' END AS \"Mejor con\",\n       CASE peor_ranking WHEN ranking_social THEN 'Social' WHEN ranking_laboral THEN 'Laboral'\n            WHEN ranking_capital_humano THEN 'Capital humano' ELSE 'Equilibrado' END AS \"Peor con\"\nFROM r ORDER BY cambio_puestos DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mejor con"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Peor con"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "id": 5,
+      "gridPos": {
+        "x": 14,
+        "y": 8,
+        "w": 10,
+        "h": 14
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "barchart",
+      "title": "En 25 de los 42 departamentos desparejos, la dimensión que queda atrás es la vivienda",
+      "description": "Para cada departamento desparejo, cuál de sus tres dimensiones es la más baja.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT debil AS \"Dimensión más floja\", COUNT(*) AS \"Departamentos\"\nFROM (SELECT CASE WHEN puntaje_vivienda <= LEAST(puntaje_educacion, puntaje_trabajo) THEN 'Vivienda'\n                  WHEN puntaje_educacion <= puntaje_trabajo THEN 'Educación' ELSE 'Trabajo' END AS debil\n      FROM mart.v_q2_perfiles_desparejos WHERE clasificacion = 'Desparejo') x\nGROUP BY debil ORDER BY 2 DESC"
+        }
+      ],
+      "options": {
+        "orientation": "horizontal",
+        "xField": "Dimensión más floja",
+        "stacking": "none",
+        "showValue": "always",
+        "groupWidth": 0.75,
+        "barWidth": 0.85,
+        "barRadius": 0,
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 0,
+        "fullHighlight": false,
+        "colorByField": null,
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e08214"
+          },
+          "custom": {
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "gradientMode": "none",
+            "axisPlacement": "auto",
+            "axisBorderShow": false,
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            }
+          }
+        },
+        "overrides": []
+      },
+      "id": 6,
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 10,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    },
+    {
+      "type": "table",
+      "title": "Los 42 departamentos desparejos: en qué se destacan y en qué quedan atrás",
+      "description": "Ordenados de mayor a menor diferencia entre su mejor y su peor dimensión.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "tabi-dw"
+          },
+          "editorMode": "code",
+          "format": "table",
+          "rawQuery": true,
+          "rawSql": "SELECT departamento || ' (' || CASE provincia WHEN 'Ciudad Autónoma de Buenos Aires' THEN 'CABA' WHEN 'Tierra del Fuego, Antártida e Islas del Atlántico Sur' THEN 'Tierra del Fuego' ELSE provincia END || ')' AS \"Departamento\",\n       CASE WHEN puntaje_vivienda >= GREATEST(puntaje_educacion, puntaje_trabajo) THEN 'Vivienda'\n            WHEN puntaje_educacion >= puntaje_trabajo THEN 'Educación' ELSE 'Trabajo' END AS \"Se destaca en\",\n       CASE WHEN puntaje_vivienda <= LEAST(puntaje_educacion, puntaje_trabajo) THEN 'Vivienda'\n            WHEN puntaje_educacion <= puntaje_trabajo THEN 'Educación' ELSE 'Trabajo' END AS \"Queda atrás en\"\nFROM mart.v_q2_perfiles_desparejos WHERE clasificacion = 'Desparejo' ORDER BY mayor_brecha DESC"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        },
+        "sortBy": []
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": false,
+            "filterable": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Se destaca en"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Queda atrás en"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "id": 7,
+      "gridPos": {
+        "x": 10,
+        "y": 22,
+        "w": 14,
+        "h": 12
+      },
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "tabi-dw"
+      }
+    }
+  ]
+}
