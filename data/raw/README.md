@@ -1,6 +1,6 @@
 # data/raw — datos de origen (no se versionan)
 
-Esta carpeta está ignorada por Git: los archivos pesan unos 150 MB. Cada integrante copia acá estos cuatro `.dbf`, tomados del zip `indec` (carpetas del mismo nombre):
+Esta carpeta está ignorada por Git: los archivos pesan unos 150 MB. Copiá acá estos cuatro `.dbf`. Se descargan desde **ENLACE_DRIVE_A_COMPLETAR**.
 
 | Archivo | Tamaño | Contenido |
 | --- | --- | --- |
