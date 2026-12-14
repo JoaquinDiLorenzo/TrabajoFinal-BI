@@ -85,15 +85,6 @@ Si todo quedó bien, en el tablero 1 la Comuna 14 (CABA) es la primera y Ramón 
 └── docs/                     documentación
 ```
 
-## Documentación
-
-- [`docs/hallazgos.md`](docs/hallazgos.md): los resultados, con la vista de la que sale cada uno y el tablero donde se ve.
-- [`docs/decisiones.md`](docs/decisiones.md): las decisiones tomadas después de la propuesta y sus motivos.
-- [`docs/diccionario_datos.md`](docs/diccionario_datos.md): qué mide cada columna de origen. Varios nombres dicen lo contrario de lo que miden: por ejemplo, `H_AGUA_RED` cuenta hogares *sin* agua de red.
-- [`docs/roadmap.md`](docs/roadmap.md): el plan de implementación por fases.
-- [`docs/presentacion/`](docs/presentacion/): la presentación final.
-- [`docs/propuesta_trabajo_final.pdf`](docs/propuesta_trabajo_final.pdf): la propuesta aprobada.
-
 ## Fuentes
 
 Instituto Nacional de Estadística y Censos (INDEC): Censo Nacional de Población, Hogares y Viviendas 2022 (indicadores por radio censal) y proyecciones de población por departamento 2010-2025.
